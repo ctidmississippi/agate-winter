@@ -263,7 +263,7 @@ enum BlockBuilder {
             if players.isEmpty {
                 rows.append(Row(kind: .note, left: "Field not yet posted."))
             }
-            return Block(id: "\(league.id)-\(event.id)", title: event.name ?? league.title, rows: rows)
+            return Block(id: "\(league.id)-\(event.id)", title: Fmt.plain(event.name ?? league.title), rows: rows)
         }
     }
 
@@ -290,7 +290,7 @@ enum BlockBuilder {
                     rows.append(Row(kind: .line, left: label, right: Fmt.dayTime(date), start: date))
                 }
             }
-            return Block(id: "\(league.id)-\(event.id)", title: event.name ?? league.title, rows: rows)
+            return Block(id: "\(league.id)-\(event.id)", title: Fmt.plain(event.name ?? league.title), rows: rows)
         }
     }
 
@@ -346,7 +346,7 @@ enum BlockBuilder {
                 span += " – " + Fmt.shortDay(en)
             }
             let state = (e.competitions?.first?.status ?? e.status)?.type?.state ?? "pre"
-            let name = e.name ?? "Event"
+            let name = Fmt.plain(e.name ?? "Event")
             if state == "in" {
                 rows.append(Row(kind: .live, left: name, right: span))
             } else {
@@ -422,15 +422,22 @@ enum BlockBuilder {
                     }
                 }
 
+                // Players and scores lead. The tournament is a small label at the right of the first sub-header.
+                let tourney = Fmt.plain(event.name ?? "")
                 var rows: [Row] = []
-                if !live.isEmpty { rows.append(Row(kind: .sub, left: "In progress")); rows += live }
-                if !done.isEmpty { rows.append(Row(kind: .sub, left: "Final")); rows += done }
+                var tagged = false
+                func header(_ text: String) -> Row {
+                    defer { tagged = true }
+                    return Row(kind: .sub, left: text, right: tagged ? "" : tourney)
+                }
+                if !live.isEmpty { rows.append(header("In progress")); rows += live }
+                if !done.isEmpty { rows.append(header("Final")); rows += done }
                 if !upcoming.isEmpty {
-                    rows.append(Row(kind: .sub, left: "Upcoming"))
+                    rows.append(header("Upcoming"))
                     rows += upcoming.sorted { $0.0 < $1.0 }.map { $0.1 }
                 }
                 guard !rows.isEmpty else { continue }
-                let title = [event.name, group.grouping?.displayName].compactMap { $0 }.joined(separator: " · ")
+                let title = group.grouping?.displayName ?? league.title
                 blocks.append(Block(id: "\(league.id)-\(event.id)-\(group.grouping?.displayName ?? "")", title: title, rows: rows))
             }
         }

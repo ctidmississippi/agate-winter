@@ -20,7 +20,39 @@ def fetch(url):
         return json.load(r)
 
 
+def tennis_final(groupings):
+    """'Men: A def. B 6-3 6-4. Women: C def. D 7-5 6-2' from the singles finals in a tennis event."""
+    out = []
+    for label, gname in (("Men", "Men's Singles"), ("Women", "Women's Singles")):
+        g = next((x for x in groupings if (x.get("grouping") or {}).get("displayName") == gname), None)
+        if not g:
+            continue
+        comps = [c for c in g.get("competitions", [])
+                 if (c.get("round") or {}).get("displayName") == "Final"
+                 and (c.get("status", {}).get("type", {}).get("state") == "post")]
+        if not comps:
+            continue
+        c = comps[-1]
+        players = c.get("competitors") or []
+        win = next((p for p in players if p.get("winner")), None)
+        lose = next((p for p in players if not p.get("winner")), None)
+        if not win or not lose:
+            continue
+        sets = " ".join(f"{int(a['value'])}-{int(b['value'])}" for a, b in
+                        zip(win.get("linescores", []), lose.get("linescores", [])))
+        out.append(f"{label}: {win['athlete']['displayName']} def. {lose['athlete']['displayName']} {sets}".strip())
+    return ". ".join(out) or None
+
+
+def clean_recap(text):
+    t = (text or "").strip()
+    if t[:1] in "-\u2014\u2013":
+        t = t[1:].strip()
+    return t[:280] or None
+
+
 def winner_of(espn, match, day):
+    """Returns (result, recap) or (None, None)."""
     path, _, query = espn.partition("?")
     url = (f"https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard?"
            + (query + "&" if query else "") + f"dates={day:%Y%m%d}")
@@ -32,22 +64,25 @@ def winner_of(espn, match, day):
         if match.lower() not in name.lower():
             continue
         if (ev.get("status", {}).get("type", {}).get("state") or "") != "post":
-            return None
+            return None, None
+        if ev.get("groupings"):
+            return tennis_final(ev["groupings"]), None
+        recap = clean_recap(((comp.get("headlines") or [{}])[0]).get("description"))
         comps = comp.get("competitors") or []
         win = next((c for c in comps if c.get("winner")), None)
         if win is None:
             win = next((c for c in comps if str(c.get("order")) == "1"), None)
         if win is None:
-            return None
+            return None, None
         who = (win.get("athlete") or win.get("team") or {}).get("displayName") or ""
         if not who:
-            return None
+            return None, None
         if len(comps) == 2 and all(c.get("score") for c in comps) and "team" in comps[0]:
             other = next(c for c in comps if c is not win)
-            return f"{who} {win['score']}, {(other.get('team') or {}).get('displayName', '')} {other['score']}"
+            return f"{who} {win['score']}, {(other.get('team') or {}).get('displayName', '')} {other['score']}", recap
         score = win.get("score")
-        return f"{who} won" + (f" ({score})" if score and str(score) not in ("0", "") else "")
-    return None
+        return f"{who} won" + (f" ({score})" if score and str(score) not in ("0", "") else ""), recap
+    return None, None
 
 
 def main():
@@ -70,12 +105,14 @@ def main():
         if en >= today or (today - en).days > 21:
             continue
         try:
-            res = winner_of(e["espn"], e["match"], en)
+            res, recap = winner_of(e["espn"], e["match"], en)
         except Exception as ex:
             print(f"lookup failed for {e['title']}: {ex}", file=sys.stderr)
             continue
         if res:
             e["result"] = res
+            if recap:
+                e["recap"] = recap
             changed += 1
             print(f"result: {e['title']}: {res}")
     if problems:

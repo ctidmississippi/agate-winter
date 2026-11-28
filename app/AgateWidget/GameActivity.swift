@@ -11,4 +11,14 @@ struct AgateGameAttributes: ActivityAttributes {
     var title: String
     var key: String
 }
+
+/// A lock-screen countdown to the start of an event. Also copied in AgateWidget/GameActivity.swift. Keep identical.
+struct AgateCountdownAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var note: String
+    }
+    var title: String
+    var detail: String
+    var start: Date
+}
 #endif

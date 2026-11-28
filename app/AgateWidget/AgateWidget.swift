@@ -69,20 +69,23 @@ struct Provider: TimelineProvider {
         }
     }
 
-    private func load() async -> [MiniEvent] {
-        let defaults = UserDefaults.standard
-        if let url = URL(string: feedURL),
-           let (data, _) = try? await URLSession.shared.data(from: url),
-           let feed = try? JSONDecoder().decode(MiniFeed.self, from: data) {
-            defaults.set(data, forKey: cacheKey)
-            return feed.events
-        }
-        if let data = defaults.data(forKey: cacheKey),
-           let feed = try? JSONDecoder().decode(MiniFeed.self, from: data) {
-            return feed.events
-        }
-        return []
+    private func load() async -> [MiniEvent] { await loadEvents() }
+}
+
+/// The events feed, fetched at most every six hours by the timeline, with the last good copy as a fallback.
+private func loadEvents() async -> [MiniEvent] {
+    let defaults = UserDefaults.standard
+    if let url = URL(string: feedURL),
+       let (data, _) = try? await URLSession.shared.data(from: url),
+       let feed = try? JSONDecoder().decode(MiniFeed.self, from: data) {
+        defaults.set(data, forKey: cacheKey)
+        return feed.events
     }
+    if let data = defaults.data(forKey: cacheKey),
+       let feed = try? JSONDecoder().decode(MiniFeed.self, from: data) {
+        return feed.events
+    }
+    return []
 }
 
 /// Paper, ink and accent that follow light and dark mode, matching the app.
@@ -200,10 +203,157 @@ struct AgateLiveActivity: Widget {
     }
 }
 
+// MARK: - This week (medium and large)
+
+struct WeekEntry: TimelineEntry {
+    let date: Date
+    let events: [MiniEvent]
+}
+
+struct WeekProvider: TimelineProvider {
+    func placeholder(in context: Context) -> WeekEntry {
+        WeekEntry(date: Date(), events: [MiniEvent(start: "2027-04-19", end: nil, sport: "Running", title: "Boston Marathon", tier: 1)])
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (WeekEntry) -> Void) {
+        completion(placeholder(in: context))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<WeekEntry>) -> Void) {
+        Task {
+            let all = await loadEvents()
+            let now = Date()
+            let today = Calendar.current.startOfDay(for: now)
+            let end = Calendar.current.date(byAdding: .day, value: 7, to: today) ?? today
+            // Everything starting in the next seven days, plus big events already under way.
+            let week = all.filter { ($0.startDate >= today && $0.startDate < end) || ($0.big && $0.startDate < today && $0.endDate >= today) }
+            let next = Calendar.current.date(byAdding: .hour, value: 6, to: now) ?? now
+            completion(Timeline(entries: [WeekEntry(date: now, events: week)], policy: .after(next)))
+        }
+    }
+}
+
+struct WeekWidgetView: View {
+    let entry: WeekEntry
+    @Environment(\.widgetFamily) private var family
+
+    private struct Line: Identifiable {
+        let id: String
+        let day: String
+        let event: MiniEvent
+    }
+
+    private var lines: [Line] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: entry.date)
+        let f = DateFormatter()
+        f.dateFormat = "EEE d"
+        var out: [Line] = []
+        let now = entry.events.filter { $0.startDate < today }.prefix(2)
+        for e in now { out.append(Line(id: "now-" + e.id, day: "ON NOW", event: e)) }
+        for offset in 0..<7 {
+            guard let d = cal.date(byAdding: .day, value: offset, to: today) else { continue }
+            let day = entry.events.filter { $0.startDate == d }.sorted { $0.big && !$1.big }
+            for e in day { out.append(Line(id: e.id, day: offset == 0 ? "TODAY" : f.string(from: d).uppercased(), event: e)) }
+        }
+        return out
+    }
+
+    var body: some View {
+        let limit = family == .systemLarge ? 13 : 5
+        let all = lines
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text("This week").font(.system(size: 15, weight: .black, design: .serif))
+                Spacer()
+                Text("Don't Miss").font(.system(size: 9, weight: .bold)).foregroundStyle(widgetAccent)
+            }
+            Rectangle().frame(height: 1)
+            if all.isEmpty {
+                Text("A quiet week.").font(.system(size: 11, design: .serif)).italic().padding(.top, 4)
+            }
+            ForEach(Array(all.prefix(limit).enumerated()), id: \.element.id) { i, l in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(i > 0 && all[i - 1].day == l.day ? "" : l.day)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(l.day == "TODAY" || l.day == "ON NOW" ? widgetAccent : .secondary)
+                        .frame(width: 44, alignment: .leading)
+                    Text(l.event.title)
+                        .font(.system(size: 12, weight: l.event.big ? .bold : .regular, design: .serif))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    if family == .systemLarge {
+                        Text(l.event.sport).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            }
+            if all.count > limit {
+                Text("+\(all.count - limit) more in the app").font(.system(size: 9)).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(widgetInk)
+        .containerBackground(widgetPaper, for: .widget)
+    }
+}
+
+struct AgateWeekWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "AgateWeekWidget", provider: WeekProvider()) { entry in
+            WeekWidgetView(entry: entry)
+        }
+        .configurationDisplayName("This week")
+        .description("Everything on the calendar for the next seven days, grouped by day.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+// MARK: - Countdown Live Activity
+
+struct AgateCountdownActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: AgateCountdownAttributes.self) { context in
+            VStack(alignment: .leading, spacing: 2) {
+                Text("STARTS IN").font(.system(size: 10, weight: .bold)).foregroundStyle(widgetAccent)
+                Text(timerInterval: Date()...max(context.attributes.start, Date().addingTimeInterval(1)), countsDown: true)
+                    .font(.system(size: 28, weight: .black, design: .serif))
+                    .monospacedDigit()
+                Text(context.attributes.title).font(.system(size: 14, weight: .bold, design: .serif)).lineLimit(1)
+                if !context.attributes.detail.isEmpty {
+                    Text(context.attributes.detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .activityBackgroundTint(widgetPaper)
+            .foregroundStyle(widgetInk)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.center) {
+                    Text(context.attributes.title).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text(timerInterval: Date()...max(context.attributes.start, Date().addingTimeInterval(1)), countsDown: true)
+                        .font(.system(size: 22, weight: .bold)).monospacedDigit()
+                }
+            } compactLeading: {
+                Image(systemName: "bell.fill")
+            } compactTrailing: {
+                Text(timerInterval: Date()...max(context.attributes.start, Date().addingTimeInterval(1)), countsDown: true)
+                    .monospacedDigit().frame(width: 48)
+            } minimal: {
+                Image(systemName: "bell.fill")
+            }
+        }
+    }
+}
+
 @main
 struct AgateWidgetBundle: WidgetBundle {
     var body: some Widget {
         AgateWidget()
+        AgateWeekWidget()
         AgateLiveActivity()
+        AgateCountdownActivity()
     }
 }

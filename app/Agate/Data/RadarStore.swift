@@ -12,6 +12,7 @@ struct RadarEvent: Decodable, Identifiable, Hashable {
     let tier: Int?             // 1 = don't miss, 2 = notable, 3 = minor
     let note: String?
     let result: String?        // filled in after the event happens
+    let recap: String?         // one-line ESPN recap, filled with the result when ESPN has one
     let at: String?            // start time "HH:mm", only when verified
     let tz: String?            // time zone of `at`, default America/New_York
     let tv: String?            // broadcast channel, only when known

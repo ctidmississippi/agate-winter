@@ -198,7 +198,9 @@
    "title": "Australian Open",
    "place": "Melbourne",
    "tier": 1,
-   "note": "Qualifying Jan. 11-16. Women's final Jan. 30, men's final Jan. 31."
+   "note": "Qualifying Jan. 11-16. Women's final Jan. 30, men's final Jan. 31.",
+   "espn": "tennis/atp",
+   "match": "Australian Open"
   },
   {
    "start": "2027-01-19",
@@ -558,7 +560,9 @@
    "title": "French Open",
    "end": "2027-06-06",
    "place": "Roland-Garros, Paris",
-   "tier": 1
+   "tier": 1,
+   "espn": "tennis/atp",
+   "match": "Roland Garros"
   },
   {
    "start": "2027-05-20",
@@ -714,7 +718,9 @@
    "title": "Wimbledon",
    "end": "2027-07-11",
    "place": "London",
-   "tier": 1
+   "tier": 1,
+   "espn": "tennis/atp",
+   "match": "Wimbledon"
   },
   {
    "start": "2027-07-02",
@@ -790,7 +796,9 @@
    "title": "US Open",
    "place": "Flushing Meadows",
    "tier": 1,
-   "note": "Some listings start the main draw Aug. 30."
+   "note": "Some listings start the main draw Aug. 30.",
+   "espn": "tennis/atp",
+   "match": "US Open"
   },
   {
    "start": "2027-09-03",

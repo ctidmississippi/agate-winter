@@ -58,6 +58,7 @@ struct RadarView: View {
                 StatusLine(text: "Compiled \(store.updated). Tap the bell for reminders the evening before, the morning of, and an hour before the start when the time is known. Big events always remind you unless you switch that off in Settings.")
             }
             topStrip
+            if sport != "All sports" { SeasonStrip(sport: sport, events: shown) }
             section("Happening now", happeningNow)
             section("This week", thisWeek)
             section("Next 30 days", thisMonth)
@@ -94,6 +95,17 @@ struct RadarView: View {
                             Text(e.title).font(.head(17 * s, black: true)).foregroundStyle(Theme.ink)
                             Text(([e.sport, e.timeLabel ?? ""]).filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.sans(11 * s)).foregroundStyle(Theme.muted)
+                            Spacer(minLength: 0)
+                            if let m = e.startMoment, m > Date(), m.timeIntervalSinceNow < 8 * 3600 {
+                                Button {
+                                    Haptics.tap()
+                                    LiveCountdown.start(title: e.title, detail: [e.sport, e.tv ?? ""].filter { !$0.isEmpty }.joined(separator: " · "), at: m)
+                                } label: {
+                                    Label("Countdown", systemImage: "timer")
+                                        .font(.sans(10 * s, bold: true)).foregroundStyle(Theme.accent)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
                     if todayList.count > 3 {
@@ -177,6 +189,9 @@ struct RadarView: View {
                 }
                 if let r = e.result, past {
                     Text(r).font(.line(13 * s, bold: true)).foregroundStyle(Theme.ink)
+                    if let rc = e.recap, !rc.isEmpty {
+                        Text(rc).font(.line(12 * s)).foregroundStyle(Theme.ink2).lineLimit(3)
+                    }
                 } else if past {
                     Text("Result not compiled yet. Ask for a refresh.")
                         .font(.sans(11 * s)).italic().foregroundStyle(Theme.muted)

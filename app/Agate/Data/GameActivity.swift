@@ -12,6 +12,16 @@ struct AgateGameAttributes: ActivityAttributes {
     var key: String
 }
 
+/// A lock-screen countdown to the start of an event. Also copied in AgateWidget/GameActivity.swift. Keep identical.
+struct AgateCountdownAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var note: String
+    }
+    var title: String
+    var detail: String
+    var start: Date
+}
+
 /// Starts and updates a lock-screen Live Activity for one game. Without push (free Apple ID) it updates
 /// whenever the app refreshes, so it stays current while the app is open and goes stale after.
 @MainActor
@@ -50,6 +60,21 @@ enum LiveGame {
             update(score: r.left, detail: r.right, finished: r.kind != .live)
             return
         } } }
+    }
+}
+
+/// Starts the lock-screen countdown for an event that begins within the next few hours.
+/// A Live Activity lasts at most eight hours, so this only makes sense on the day of the event.
+@MainActor
+enum LiveCountdown {
+    static func start(title: String, detail: String, at start: Date) {
+        guard ActivityAuthorizationInfo().areActivitiesEnabled, start > Date() else { return }
+        Task {
+            for a in Activity<AgateCountdownAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+        let state = AgateCountdownAttributes.ContentState(note: "")
+        _ = try? Activity.request(attributes: AgateCountdownAttributes(title: title, detail: detail, start: start),
+                                  content: .init(state: state, staleDate: start.addingTimeInterval(3600)))
     }
 }
 #endif

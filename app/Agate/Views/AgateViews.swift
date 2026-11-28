@@ -87,10 +87,20 @@ struct RowView: View {
     var body: some View {
         switch row.kind {
         case .sub:
-            Text(row.left.uppercased())
-                .font(.sans(10 * s, bold: true))
-                .tracking(1.4)
-                .foregroundStyle(Theme.ink2)
+            HStack(alignment: .firstTextBaseline) {
+                Text(row.left.uppercased())
+                    .font(.sans(10 * s, bold: true))
+                    .tracking(1.4)
+                    .foregroundStyle(Theme.ink2)
+                Spacer(minLength: 8)
+                if !row.right.isEmpty {
+                    Text(row.right)
+                        .font(.sans(10 * s))
+                        .italic()
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                }
+            }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 10)
                 .padding(.bottom, 2)
