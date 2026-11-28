@@ -85,10 +85,21 @@ struct Provider: TimelineProvider {
     }
 }
 
+/// Paper, ink and accent that follow light and dark mode, matching the app.
+private func wdyn(_ light: UInt32, _ dark: UInt32) -> Color {
+    func ui(_ h: UInt32) -> UIColor {
+        UIColor(red: CGFloat((h >> 16) & 0xff) / 255, green: CGFloat((h >> 8) & 0xff) / 255, blue: CGFloat(h & 0xff) / 255, alpha: 1)
+    }
+    return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+}
+private let widgetPaper = wdyn(0xf1efea, 0x161513)
+private let widgetInk = wdyn(0x161616, 0xeeebe4)
+private let widgetAccent = wdyn(0x8b1a1a, 0xe0746b)
+
 struct AgateWidgetView: View {
     let entry: Entry
-    private let ink = Color(red: 0.09, green: 0.09, blue: 0.09)
-    private let accent = Color(red: 0.55, green: 0.10, blue: 0.10)
+    private let ink = widgetInk
+    private let accent = widgetAccent
 
     @Environment(\.widgetFamily) private var family
 
@@ -142,7 +153,7 @@ struct AgateWidgetView: View {
             Spacer(minLength: 0)
         }
         .foregroundStyle(ink)
-        .containerBackground(Color(red: 0.945, green: 0.937, blue: 0.918), for: .widget)
+        .containerBackground(widgetPaper, for: .widget)
     }
 }
 
@@ -168,8 +179,8 @@ struct AgateLiveActivity: Widget {
                 Text(context.state.detail).font(.system(size: 11)).foregroundStyle(.secondary)
             }
             .padding(12)
-            .activityBackgroundTint(Color(red: 0.945, green: 0.937, blue: 0.918))
-            .foregroundStyle(Color(red: 0.09, green: 0.09, blue: 0.09))
+            .activityBackgroundTint(widgetPaper)
+            .foregroundStyle(widgetInk)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) {

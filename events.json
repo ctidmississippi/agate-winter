@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-25",
+ "updated": "2026-11-28",
  "events": [
   {
    "start": "2026-11-26",
@@ -27,18 +27,18 @@
   },
   {
    "start": "2026-11-27",
-   "sport": "Figure skating",
-   "title": "NHK Trophy",
-   "end": "2026-11-29",
-   "place": "Tokyo, JPN"
-  },
-  {
-   "start": "2026-11-27",
    "sport": "Tennis",
    "title": "Davis Cup Finals semifinals",
    "end": "2026-11-29",
    "place": "Bologna, ITA",
    "note": "Final Sun. Nov. 29, 15:00 CET."
+  },
+  {
+   "start": "2026-11-27",
+   "sport": "Figure skating",
+   "title": "NHK Trophy",
+   "end": "2026-11-29",
+   "place": "Tokyo, JPN"
   },
   {
    "start": "2026-11-28",
@@ -118,6 +118,14 @@
    "place": "Yekaterinburg, RUS"
   },
   {
+   "start": "2026-12-12",
+   "sport": "MMA",
+   "title": "UFC 335",
+   "place": "Las Vegas",
+   "tier": 1,
+   "note": "Oliveira vs. Lopes (BMF title); Pereira vs. Pavlovich."
+  },
+  {
    "start": "2026-12-18",
    "sport": "Football",
    "title": "CFP first round",
@@ -152,6 +160,13 @@
    "note": "7:30 p.m. ET, TNT."
   },
   {
+   "start": "2026-12-31",
+   "sport": "Hockey",
+   "title": "NHL Winter Classic",
+   "place": "Salt Lake City",
+   "note": "Utah vs. Colorado."
+  },
+  {
    "start": "2027-01-01",
    "sport": "Football",
    "title": "CFP quarterfinals · Cotton, Peach, Rose",
@@ -175,6 +190,21 @@
    "place": "Miami Gardens, FL",
    "tier": 1,
    "note": "Second semifinal is the Sugar Bowl, Fri. Jan. 15, New Orleans."
+  },
+  {
+   "start": "2027-01-17",
+   "end": "2027-01-31",
+   "sport": "Tennis",
+   "title": "Australian Open",
+   "place": "Melbourne",
+   "tier": 1,
+   "note": "Qualifying Jan. 11-16. Women's final Jan. 30, men's final Jan. 31."
+  },
+  {
+   "start": "2027-01-19",
+   "end": "2027-01-24",
+   "sport": "Cycling",
+   "title": "Tour Down Under"
   },
   {
    "start": "2027-01-25",
@@ -202,6 +232,14 @@
    "tier": 1
   },
   {
+   "start": "2027-01-30",
+   "sport": "MMA",
+   "title": "UFC 336",
+   "place": "Toronto",
+   "tier": 1,
+   "note": "Van vs. Kape (flyweight title)."
+  },
+  {
    "start": "2027-01-31",
    "sport": "Football",
    "title": "NFL conference championships",
@@ -223,6 +261,13 @@
    "title": "Luge World Championships",
    "end": "2027-02-07",
    "place": "Innsbruck-Igls, AUT"
+  },
+  {
+   "start": "2027-02-05",
+   "end": "2027-02-06",
+   "sport": "Hockey",
+   "title": "NHL All-Star Weekend",
+   "place": "Long Island"
   },
   {
    "start": "2027-02-05",
@@ -248,6 +293,26 @@
    "note": "6:30 p.m. ET on ESPN and ABC, the first Super Bowl on ESPN. Falls on Valentine's Day.",
    "espn": "football/nfl?seasontype=3",
    "match": "Super Bowl"
+  },
+  {
+   "start": "2027-02-19",
+   "end": "2027-02-21",
+   "sport": "Basketball",
+   "title": "NBA All-Star Weekend",
+   "place": "Phoenix"
+  },
+  {
+   "start": "2027-02-20",
+   "sport": "Hockey",
+   "title": "NHL Stadium Series",
+   "place": "Arlington",
+   "note": "Dallas vs. Vegas at AT&T Stadium."
+  },
+  {
+   "start": "2027-02-20",
+   "sport": "MMA",
+   "title": "UFC 337",
+   "place": "Orlando"
   },
   {
    "start": "2027-02-21",
@@ -276,11 +341,41 @@
    "place": "Beijing, CHN"
   },
   {
+   "start": "2027-03-06",
+   "sport": "Cycling",
+   "title": "Strade Bianche"
+  },
+  {
+   "start": "2027-03-07",
+   "end": "2027-03-14",
+   "sport": "Cycling",
+   "title": "Paris-Nice"
+  },
+  {
    "start": "2027-03-07",
    "sport": "Skiing",
    "title": "Snowboard and freestyle World Championships",
    "end": "2027-03-20",
    "place": "Montafon, AUT",
+   "tier": 1
+  },
+  {
+   "start": "2027-03-07",
+   "sport": "Running",
+   "title": "Tokyo Marathon",
+   "place": "Tokyo"
+  },
+  {
+   "start": "2027-03-08",
+   "end": "2027-03-14",
+   "sport": "Cycling",
+   "title": "Tirreno-Adriatico"
+  },
+  {
+   "start": "2027-03-12",
+   "end": "2027-03-14",
+   "sport": "Racing",
+   "title": "Formula 1 Bahrain Grand Prix",
    "tier": 1
   },
   {
@@ -291,6 +386,13 @@
    "place": "Seoul, KOR"
   },
   {
+   "start": "2027-03-14",
+   "sport": "Basketball",
+   "title": "Selection Sunday",
+   "tier": 1,
+   "note": "First 76-team field."
+  },
+  {
    "start": "2027-03-18",
    "sport": "Biathlon",
    "title": "Biathlon World Cup finals",
@@ -299,11 +401,10 @@
   },
   {
    "start": "2027-03-18",
-   "sport": "Skiing",
-   "title": "Ski flying finals",
-   "end": "2027-03-21",
-   "place": "Planica, SLO",
-   "note": "Season finale."
+   "end": "2027-03-19",
+   "sport": "Basketball",
+   "title": "March Madness first round",
+   "tier": 1
   },
   {
    "start": "2027-03-18",
@@ -315,11 +416,44 @@
    "note": "Three days of finals."
   },
   {
+   "start": "2027-03-18",
+   "sport": "Skiing",
+   "title": "Ski flying finals",
+   "end": "2027-03-21",
+   "place": "Planica, SLO",
+   "note": "Season finale."
+  },
+  {
+   "start": "2027-03-19",
+   "end": "2027-03-21",
+   "sport": "Racing",
+   "title": "Formula 1 Saudi Arabian Grand Prix"
+  },
+  {
+   "start": "2027-03-20",
+   "sport": "Cycling",
+   "title": "Milan-San Remo",
+   "tier": 1
+  },
+  {
    "start": "2027-03-20",
    "sport": "Triathlon",
    "title": "T100 Gold Coast",
    "end": "2027-03-21",
    "place": "Gold Coast, AUS"
+  },
+  {
+   "start": "2027-03-25",
+   "sport": "Baseball",
+   "title": "MLB Opening Day",
+   "tier": 1,
+   "note": "Earliest traditional opener ever; depends on labor talks."
+  },
+  {
+   "start": "2027-04-02",
+   "end": "2027-04-04",
+   "sport": "Racing",
+   "title": "Formula 1 Australian Grand Prix"
   },
   {
    "start": "2027-04-03",
@@ -333,11 +467,10 @@
    "match": "National Championship"
   },
   {
-   "start": "2027-04-08",
-   "sport": "Figure skating",
-   "title": "World Team Trophy",
-   "end": "2027-04-11",
-   "place": "Tokyo, JPN"
+   "start": "2027-04-04",
+   "sport": "Cycling",
+   "title": "Tour of Flanders",
+   "tier": 1
   },
   {
    "start": "2027-04-08",
@@ -350,12 +483,58 @@
    "match": "Masters"
   },
   {
+   "start": "2027-04-08",
+   "sport": "Figure skating",
+   "title": "World Team Trophy",
+   "end": "2027-04-11",
+   "place": "Tokyo, JPN"
+  },
+  {
+   "start": "2027-04-09",
+   "end": "2027-04-11",
+   "sport": "Racing",
+   "title": "Formula 1 Japanese Grand Prix"
+  },
+  {
+   "start": "2027-04-11",
+   "sport": "Cycling",
+   "title": "Paris-Roubaix",
+   "tier": 1
+  },
+  {
+   "start": "2027-04-16",
+   "end": "2027-04-18",
+   "sport": "Racing",
+   "title": "Formula 1 Chinese Grand Prix"
+  },
+  {
    "start": "2027-04-19",
    "sport": "Running",
    "title": "Boston Marathon",
    "place": "Boston, MA",
    "tier": 1,
    "note": "Patriots' Day."
+  },
+  {
+   "start": "2027-04-24",
+   "end": "2027-04-25",
+   "sport": "Running",
+   "title": "London Marathon",
+   "place": "London",
+   "tier": 1,
+   "note": "Two race days, April 24-25."
+  },
+  {
+   "start": "2027-04-25",
+   "sport": "Cycling",
+   "title": "Liège-Bastogne-Liège",
+   "tier": 1
+  },
+  {
+   "start": "2027-04-30",
+   "end": "2027-05-02",
+   "sport": "Racing",
+   "title": "Formula 1 Miami Grand Prix"
   },
   {
    "start": "2027-05-01",
@@ -392,10 +571,31 @@
    "match": "PGA Championship"
   },
   {
+   "start": "2027-05-21",
+   "end": "2027-05-23",
+   "sport": "Racing",
+   "title": "Formula 1 Canadian Grand Prix"
+  },
+  {
    "start": "2027-05-22",
    "sport": "Soccer",
    "title": "FA Cup final",
    "place": "Wembley, London"
+  },
+  {
+   "start": "2027-05-23",
+   "sport": "Running",
+   "title": "Cape Town Marathon",
+   "place": "Cape Town"
+  },
+  {
+   "start": "2027-05-23",
+   "sport": "Horse racing",
+   "title": "Preakness Stakes",
+   "place": "Pimlico",
+   "tier": 1,
+   "note": "Moved to a Sunday, three weeks after the Derby.",
+   "tv": "NBC"
   },
   {
    "start": "2027-05-26",
@@ -413,10 +613,35 @@
   },
   {
    "start": "2027-05-30",
+   "sport": "Racing",
+   "title": "Indianapolis 500",
+   "place": "Indianapolis",
+   "tier": 1,
+   "note": "Green flag 12:45 p.m. ET.",
+   "at": "12:45",
+   "tz": "America/New_York",
+   "espn": "racing/irl",
+   "match": "Indianapolis 500"
+  },
+  {
+   "start": "2027-05-30",
    "sport": "Soccer",
    "title": "Premier League final day",
    "place": "England",
    "note": "All ten matches 16:00."
+  },
+  {
+   "start": "2027-06-04",
+   "end": "2027-06-06",
+   "sport": "Racing",
+   "title": "Formula 1 Monaco Grand Prix",
+   "tier": 1
+  },
+  {
+   "start": "2027-06-05",
+   "sport": "Horse racing",
+   "title": "Belmont Stakes",
+   "tier": 1
   },
   {
    "start": "2027-06-05",
@@ -436,6 +661,13 @@
   },
   {
    "start": "2027-06-16",
+   "sport": "Cycling",
+   "title": "Tour de Suisse",
+   "end": "2027-06-20",
+   "place": "Switzerland"
+  },
+  {
+   "start": "2027-06-16",
    "sport": "Golf",
    "title": "U.S. Open",
    "end": "2027-06-20",
@@ -444,11 +676,19 @@
    "match": "U.S. Open"
   },
   {
-   "start": "2027-06-16",
-   "sport": "Cycling",
-   "title": "Tour de Suisse",
+   "start": "2027-06-18",
    "end": "2027-06-20",
-   "place": "Switzerland"
+   "sport": "Racing",
+   "title": "Formula 1 Portuguese Grand Prix"
+  },
+  {
+   "start": "2027-06-18",
+   "end": "2027-06-28",
+   "sport": "Baseball",
+   "title": "Men's College World Series",
+   "place": "Omaha",
+   "tier": 1,
+   "note": "Finals run through June 27-28."
   },
   {
    "start": "2027-06-24",
@@ -478,12 +718,25 @@
   },
   {
    "start": "2027-07-02",
+   "end": "2027-07-04",
+   "sport": "Racing",
+   "title": "Formula 1 British Grand Prix",
+   "tier": 1
+  },
+  {
+   "start": "2027-07-02",
    "sport": "Cycling",
    "title": "Tour de France",
    "end": "2027-07-25",
    "place": "Edinburgh to Paris",
    "tier": 1,
    "note": "114th edition, 21 stages, 3,479 km. Stage 1 Edinburgh–Carlisle, Fri. July 2."
+  },
+  {
+   "start": "2027-07-09",
+   "end": "2027-07-11",
+   "sport": "Racing",
+   "title": "Formula 1 Austrian Grand Prix"
   },
   {
    "start": "2027-07-15",
@@ -494,6 +747,18 @@
    "tier": 1,
    "espn": "golf/pga",
    "match": "Open Championship"
+  },
+  {
+   "start": "2027-07-23",
+   "end": "2027-07-25",
+   "sport": "Racing",
+   "title": "Formula 1 Belgian Grand Prix"
+  },
+  {
+   "start": "2027-07-30",
+   "end": "2027-08-01",
+   "sport": "Racing",
+   "title": "Formula 1 Hungarian Grand Prix"
   },
   {
    "start": "2027-07-30",
@@ -513,12 +778,39 @@
    "note": "Part of the France 'Super Worlds'; track Aug. 26–30, MTB Aug. 26–Sept. 4."
   },
   {
+   "start": "2027-08-29",
+   "sport": "Running",
+   "title": "Sydney Marathon",
+   "place": "Sydney"
+  },
+  {
+   "start": "2027-08-29",
+   "end": "2027-09-12",
+   "sport": "Tennis",
+   "title": "US Open",
+   "place": "Flushing Meadows",
+   "tier": 1,
+   "note": "Some listings start the main draw Aug. 30."
+  },
+  {
+   "start": "2027-09-03",
+   "end": "2027-09-05",
+   "sport": "Racing",
+   "title": "Formula 1 Italian Grand Prix"
+  },
+  {
    "start": "2027-09-04",
    "sport": "Cycling",
    "title": "Vuelta a España",
    "end": "2027-09-26",
    "place": "Santiago de Compostela to Madrid",
    "tier": 1
+  },
+  {
+   "start": "2027-09-10",
+   "end": "2027-09-12",
+   "sport": "Racing",
+   "title": "Formula 1 Spanish Grand Prix"
   },
   {
    "start": "2027-09-10",
@@ -537,6 +829,25 @@
    "tier": 1
   },
   {
+   "start": "2027-09-24",
+   "end": "2027-09-26",
+   "sport": "Racing",
+   "title": "Formula 1 Azerbaijan Grand Prix"
+  },
+  {
+   "start": "2027-09-26",
+   "sport": "Running",
+   "title": "Berlin Marathon",
+   "place": "Berlin",
+   "tier": 1
+  },
+  {
+   "start": "2027-10-01",
+   "end": "2027-10-03",
+   "sport": "Racing",
+   "title": "Formula 1 Turkish Grand Prix"
+  },
+  {
    "start": "2027-10-01",
    "sport": "Rugby",
    "title": "Rugby World Cup",
@@ -545,11 +856,74 @@
    "tier": 1
   },
   {
+   "start": "2027-10-08",
+   "end": "2027-10-10",
+   "sport": "Racing",
+   "title": "Formula 1 Singapore Grand Prix"
+  },
+  {
+   "start": "2027-10-09",
+   "sport": "Cycling",
+   "title": "Il Lombardia",
+   "tier": 1
+  },
+  {
+   "start": "2027-10-10",
+   "sport": "Running",
+   "title": "Chicago Marathon",
+   "place": "Chicago",
+   "tier": 1
+  },
+  {
+   "start": "2027-10-22",
+   "end": "2027-10-24",
+   "sport": "Racing",
+   "title": "Formula 1 United States Grand Prix"
+  },
+  {
    "start": "2027-10-29",
    "sport": "Gymnastics",
    "title": "Artistic Gymnastics World Championships",
    "end": "2027-11-08",
    "place": "Chengdu, CHN"
+  },
+  {
+   "start": "2027-10-29",
+   "end": "2027-10-31",
+   "sport": "Racing",
+   "title": "Formula 1 Mexico City Grand Prix"
+  },
+  {
+   "start": "2027-11-05",
+   "end": "2027-11-07",
+   "sport": "Racing",
+   "title": "Formula 1 São Paulo Grand Prix"
+  },
+  {
+   "start": "2027-11-07",
+   "sport": "Running",
+   "title": "New York City Marathon",
+   "place": "New York",
+   "tier": 1
+  },
+  {
+   "start": "2027-11-18",
+   "end": "2027-11-20",
+   "sport": "Racing",
+   "title": "Formula 1 Las Vegas Grand Prix"
+  },
+  {
+   "start": "2027-12-03",
+   "end": "2027-12-05",
+   "sport": "Racing",
+   "title": "Formula 1 Qatar Grand Prix"
+  },
+  {
+   "start": "2027-12-10",
+   "end": "2027-12-12",
+   "sport": "Racing",
+   "title": "Formula 1 Abu Dhabi Grand Prix",
+   "tier": 1
   }
  ]
 }

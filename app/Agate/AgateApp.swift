@@ -38,10 +38,10 @@ struct RootView: View {
 
     var body: some View {
         TabView {
-            ScoresView()
-                .tabItem { Label("Scores", systemImage: "newspaper") }
             CalendarHub()
                 .tabItem { Label("Don't Miss", systemImage: "bell.badge") }
+            ScoresView()
+                .tabItem { Label("Scores", systemImage: "newspaper") }
             StandingsHub()
                 .tabItem { Label("Standings", systemImage: "list.number") }
             OlympicsView()

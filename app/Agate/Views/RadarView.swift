@@ -55,8 +55,9 @@ struct RadarView: View {
             }
             .padding(.vertical, 4)
             if !store.updated.isEmpty {
-                StatusLine(text: "Compiled \(store.updated). Tap the bell to get a reminder the evening before and the morning of. Big events always remind you unless you switch that off in Settings.")
+                StatusLine(text: "Compiled \(store.updated). Tap the bell for reminders the evening before, the morning of, and an hour before the start when the time is known. Big events always remind you unless you switch that off in Settings.")
             }
+            topStrip
             section("Happening now", happeningNow)
             section("This week", thisWeek)
             section("Next 30 days", thisMonth)
@@ -66,10 +67,63 @@ struct RadarView: View {
                 StatusLine(text: "Nothing matches. Clear the filters, or check the data URL in Settings.")
             }
         }
-        .refreshable { await store.load(urlString: feedURL) }
+        .refreshable {
+            await store.load(urlString: feedURL)
+            Haptics.done()
+        }
+        .sensoryFeedback(.selection, trigger: sport)
+        .sensoryFeedback(.selection, trigger: bigOnly)
         .task(id: winterURL) {
             if autoBig { Alerts.requestAuthorization() }
             await store.load(urlString: feedURL)
+        }
+    }
+
+    /// The first thing on the first screen: what is on today, then the next few big events with a countdown.
+    @ViewBuilder private var topStrip: some View {
+        let todayList = shown.filter { $0.startDate <= today && $0.endDate >= today }
+            .sorted { ($0.big ? 0 : 1) < ($1.big ? 0 : 1) }
+        let next = shown.filter { $0.big && $0.startDate > today }.prefix(4)
+        if !todayList.isEmpty || !next.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                if !todayList.isEmpty {
+                    Text("ON TODAY")
+                        .font(.sans(10 * s, bold: true)).tracking(1.2).foregroundStyle(Theme.accent)
+                    ForEach(todayList.prefix(3)) { e in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(e.title).font(.head(17 * s, black: true)).foregroundStyle(Theme.ink)
+                            Text(([e.sport, e.timeLabel ?? ""]).filter { !$0.isEmpty }.joined(separator: " · "))
+                                .font(.sans(11 * s)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    if todayList.count > 3 {
+                        Text("+\(todayList.count - 3) more below").font(.sans(11 * s)).foregroundStyle(Theme.muted)
+                    }
+                }
+                if !todayList.isEmpty && !next.isEmpty { Rule(height: 0.5, color: Theme.rule).padding(.vertical, 2) }
+                if !next.isEmpty {
+                    Text("NEXT BIG ONES")
+                        .font(.sans(10 * s, bold: true)).tracking(1.2).foregroundStyle(Theme.accent)
+                    ForEach(Array(next)) { e in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Text("\(e.daysAway)")
+                                .font(.head(22 * s, black: true)).foregroundStyle(Theme.accent)
+                                .frame(width: 44 * s, alignment: .trailing)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(e.title).font(.head(15.5 * s, black: true)).foregroundStyle(Theme.ink)
+                                Text(([e.sport, e.whenLabel] + (e.timeLabel.map { [$0] } ?? []))
+                                    .joined(separator: " · "))
+                                    .font(.sans(11 * s)).foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 0)
+                            Text(e.daysAway == 1 ? "day" : "days")
+                                .font(.sans(10 * s, bold: true)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) { Rule(height: 2, color: Theme.ink) }
         }
     }
 
@@ -115,6 +169,12 @@ struct RadarView: View {
                 Text(([e.sport] + [e.place ?? ""]).filter { !$0.isEmpty }.joined(separator: " · ") + "  ·  " + e.whenLabel)
                     .font(.sans(11 * s))
                     .foregroundStyle(Theme.muted)
+                if !past, let t = e.timeLabel {
+                    Text(t).font(.sans(11 * s, bold: true)).foregroundStyle(Theme.ink2)
+                }
+                if !past, e.big, let c = e.countdown {
+                    Text(c.uppercased()).font(.sans(9.5 * s, bold: true)).tracking(0.8).foregroundStyle(Theme.accent)
+                }
                 if let r = e.result, past {
                     Text(r).font(.line(13 * s, bold: true)).foregroundStyle(Theme.ink)
                 } else if past {
@@ -132,6 +192,7 @@ struct RadarView: View {
             Spacer(minLength: 4)
             if !past {
                 Button {
+                    Haptics.tap()
                     if followed.contains(e.id) { followed.remove(e.id) } else { followed.insert(e.id) }
                     Reminders.setFollowed(followed)
                     Alerts.requestAuthorization()
@@ -165,5 +226,6 @@ struct CalendarHub: View {
             if page == 0 { RadarView() } else { CalendarView() }
         }
         .background(Theme.paper.ignoresSafeArea())
+        .sensoryFeedback(.selection, trigger: page)
     }
 }
