@@ -96,6 +96,7 @@ struct RadarView: View {
                             Text(([e.sport, e.timeLabel ?? ""]).filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.sans(11 * s)).foregroundStyle(Theme.muted)
                             Spacer(minLength: 0)
+#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
                             if let m = e.startMoment, m > Date(), m.timeIntervalSinceNow < 8 * 3600 {
                                 Button {
                                     Haptics.tap()
@@ -106,6 +107,7 @@ struct RadarView: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+#endif
                         }
                     }
                     if todayList.count > 3 {

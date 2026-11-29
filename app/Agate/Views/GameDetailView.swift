@@ -109,7 +109,7 @@ struct GameDetailView: View {
             .toolbar(.hidden, for: .navigationBar)
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 16) {
-                    #if canImport(ActivityKit)
+                    #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
                     if let c = content, let id = ref.eventID, c.status.lowercased().contains("final") == false {
                         Button { startLive(c, id) } label: { Image(systemName: "lock.iphone") }
                             .accessibilityLabel("Follow on lock screen")
@@ -167,7 +167,7 @@ struct GameDetailView: View {
         }
     }
 
-    #if canImport(ActivityKit)
+    #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
     private func startLive(_ c: GameDetailContent, _ id: String) {
         LiveGame.start(key: id, title: ref.league.title, league: ref.league.id, day: ESPNClient.ymd(ref.date), score: c.title, detail: c.status)
     }

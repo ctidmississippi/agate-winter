@@ -1,6 +1,8 @@
 import WidgetKit
 import SwiftUI
+#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 
 // A "Don't Miss" widget: the next big events from events.json, a file of a few kilobytes.
 // See README.txt in this folder for the Xcode steps.
@@ -173,6 +175,7 @@ struct AgateWidget: Widget {
 
 // MARK: - Live Activity (lock screen and Dynamic Island)
 
+#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
 /// agate://game/<id>?league=<id>&day=yyyyMMdd. The app opens the box score for that game.
 private func gameURL(_ a: AgateGameAttributes) -> URL? {
     URL(string: "agate://game/\(a.key)?league=\(a.league)&day=\(a.day)")
@@ -214,6 +217,8 @@ struct AgateLiveActivity: Widget {
         }
     }
 }
+
+#endif
 
 // MARK: - This week (medium and large)
 
@@ -321,6 +326,7 @@ struct AgateWeekWidget: Widget {
     }
 }
 
+#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
 // MARK: - Countdown Live Activity
 
 struct AgateCountdownActivity: Widget {
@@ -361,12 +367,16 @@ struct AgateCountdownActivity: Widget {
     }
 }
 
+#endif
+
 @main
 struct AgateWidgetBundle: WidgetBundle {
     var body: some Widget {
         AgateWidget()
         AgateWeekWidget()
+        #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
         AgateLiveActivity()
         AgateCountdownActivity()
+        #endif
     }
 }
