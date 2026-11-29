@@ -20,7 +20,7 @@ Free Apple ID builds expire after 7 days, same as Agate: delete the icon and rei
 - `Monster/Data/` is copied from Agate unchanged except `ScoresStore.swift`, which drops the alert and Live Activity
   calls. To add a league, add one line to `Data/Leagues.swift`.
 - `Monster/Views/Park.swift` holds the two looks (colors, names) and the fonts. Add a third park by adding a case.
-- `Monster/Views/Wall.swift` draws the wall, plates, clock, ivy and flags-free header.
+- `Monster/Views/Wall.swift` draws the wall, plates, clock, ivy and the header.
 - Fonts in `Resources/Fonts` are Oswald and Barlow Condensed (SIL Open Font License), converted to TTF with set names.
 
 ## Not in yet (Agate has them)
