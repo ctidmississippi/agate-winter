@@ -6,6 +6,7 @@ struct SeasonListView: View {
     @AppStorage("favorites") private var favoritesRaw = "Ole Miss, Titans, Grizzlies, Predators"
     @AppStorage private var url: String
     @State private var selected = "All sports"
+    @StateObject private var radar = RadarStore()
     let title: String
     let motto: String
     let resource: String
@@ -44,6 +45,8 @@ struct SeasonListView: View {
                 }
                 if !store.note.isEmpty { StatusLine(text: store.note) }
 
+                if selected == "All sports" { watchNext }
+
                 ForEach(shown) { group in
                     SportHeader(title: group.title)
                     NextUpBanner(group: group)
@@ -64,8 +67,58 @@ struct SeasonListView: View {
                 }
             }
             .refreshable { await store.load(urlString: url, resource: resource) }
-            .task(id: url) { await store.load(urlString: url, resource: resource) }
+            .task(id: url) {
+                await store.load(urlString: url, resource: resource)
+                await radar.load(urlString: url.isEmpty ? "" : url.replacingOccurrences(of: "\(resource).json", with: "events.json"))
+            }
             .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    /// Sport labels in events.json that belong to this hub.
+    private var hubSports: Set<String> {
+        resource == "winter"
+            ? ["Skiing", "Figure skating", "Biathlon", "Luge", "Speed skating", "Short track", "Hockey"]
+            : ["Cycling", "Aquatics", "Athletics", "Triathlon", "Gymnastics", "Wrestling", "Surfing", "Table tennis", "Rugby", "Running"]
+    }
+
+    /// The next few events from the Don't Miss calendar for these sports, each one a jump to its sport below.
+    @ViewBuilder private var watchNext: some View {
+        let today = Calendar.current.startOfDay(for: Date())
+        let list = radar.events.filter { hubSports.contains($0.sport) && $0.endDate >= today }.prefix(5)
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("WHAT TO WATCH NEXT")
+                    .font(.sans(10 * s, bold: true)).tracking(1.2).foregroundStyle(Theme.accent)
+                ForEach(Array(list)) { e in
+                    Button {
+                        Haptics.tick()
+                        if let g = store.sections.first(where: { $0.title.localizedCaseInsensitiveContains(e.sport)
+                                                                  || e.sport.localizedCaseInsensitiveContains($0.title) }) {
+                            selected = g.title
+                        }
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(e.big ? "★" : "·").font(.sans(11 * s, bold: true)).foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(e.title).font(.head(14.5 * s, black: true)).foregroundStyle(Theme.ink)
+                                Text(([e.sport, e.place ?? "", e.whenLabel].filter { !$0.isEmpty }).joined(separator: " · "))
+                                    .font(.sans(10.5 * s)).foregroundStyle(Theme.muted)
+                            }
+                            Spacer(minLength: 0)
+                            if let c = e.countdown {
+                                Text(c.replacingOccurrences(of: "Starts ", with: "")).font(.sans(10 * s, bold: true))
+                                    .foregroundStyle(Theme.accent)
+                            } else {
+                                Text("On now").font(.sans(10 * s, bold: true)).foregroundStyle(Theme.accent)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 8)
+            .overlay(alignment: .bottom) { Rule(height: 0.5, color: Theme.rule) }
         }
     }
 }

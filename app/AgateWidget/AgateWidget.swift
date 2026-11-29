@@ -173,32 +173,44 @@ struct AgateWidget: Widget {
 
 // MARK: - Live Activity (lock screen and Dynamic Island)
 
+/// agate://game/<id>?league=<id>&day=yyyyMMdd. The app opens the box score for that game.
+private func gameURL(_ a: AgateGameAttributes) -> URL? {
+    URL(string: "agate://game/\(a.key)?league=\(a.league)&day=\(a.day)")
+}
+
 struct AgateLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AgateGameAttributes.self) { context in
             VStack(alignment: .leading, spacing: 2) {
                 Text(context.attributes.title.uppercased()).font(.system(size: 10, weight: .bold))
                 Text(context.state.score).font(.system(size: 15, weight: .bold, design: .serif))
-                Text(context.state.detail).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(context.isStale ? "Not updating. Open Agate to refresh." : context.state.detail)
+                    .font(.system(size: 11)).foregroundStyle(context.isStale ? widgetAccent : .secondary)
             }
             .padding(12)
             .activityBackgroundTint(widgetPaper)
             .foregroundStyle(widgetInk)
+            .widgetURL(gameURL(context.attributes))
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) {
-                    Text(context.state.score).font(.system(size: 14, weight: .bold)).lineLimit(2)
+                    Text(context.state.score).font(.system(size: 14, weight: .bold)).lineLimit(2).minimumScaleFactor(0.7)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.state.detail).font(.system(size: 12))
+                    Text(context.isStale ? "Not updating. Open Agate." : context.state.detail)
+                        .font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.7)
                 }
             } compactLeading: {
-                Text("LIVE").font(.system(size: 10, weight: .bold))
+                // The score is the part that must never truncate; shrink it before cutting it.
+                Text(context.state.score).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.5)
+                    .frame(maxWidth: 70)
             } compactTrailing: {
-                Text(context.state.detail).font(.system(size: 10)).lineLimit(1)
+                Text(context.state.detail).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.5)
+                    .frame(maxWidth: 52)
             } minimal: {
-                Text("•")
+                Image(systemName: "sportscourt.fill")
             }
+            .widgetURL(gameURL(context.attributes))
         }
     }
 }
@@ -294,6 +306,7 @@ struct WeekWidgetView: View {
         }
         .foregroundStyle(widgetInk)
         .containerBackground(widgetPaper, for: .widget)
+        .widgetURL(URL(string: "agate://tab/0"))
     }
 }
 

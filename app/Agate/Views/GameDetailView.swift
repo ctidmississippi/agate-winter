@@ -8,6 +8,7 @@ struct GameDetailView: View {
     @State private var content: GameDetailContent?
     @State private var loading = true
     @State private var failed = false
+    @State private var savedAt: Date?
     @State private var showFull = false
     @State private var showPlays = false
     @State private var allPlays = false
@@ -95,6 +96,9 @@ struct GameDetailView: View {
                         }
                         .padding(.bottom, 6)
                     }
+                    if let saved = savedAt {
+                        StatusLine(text: "Showing the saved copy from \(Fmt.ago(saved)). Close and reopen to refresh.")
+                    }
                     StatusLine(text: "Via ESPN")
                 } else if loading {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
@@ -112,9 +116,13 @@ struct GameDetailView: View {
                     }
                     #endif
                     if let c = content {
-                        Button {
-                            shareUI = renderShareImage(ShareCard(content: c, leagueTitle: ref.league.title))
-                            showActivity = shareUI != nil
+                        Menu {
+                            ForEach(SharePreset.allCases) { p in
+                                Button(p.rawValue) {
+                                    shareUI = renderShareImage(ShareCard(content: c, leagueTitle: ref.league.title), preset: p)
+                                    showActivity = shareUI != nil
+                                }
+                            }
                         } label: { Image(systemName: "square.and.arrow.up") }
                         .accessibilityLabel("Share")
                     }
@@ -138,6 +146,12 @@ struct GameDetailView: View {
     @MainActor private func load() async {
         loading = true
         defer { loading = false }
+        // Show the saved copy at once while the network answers.
+        if let id = ref.eventID, content == nil, let c = ESPNClient.cachedSummary(eventID: id),
+           let built = GameDetailBuilder.build(c.summary, league: ref.league) {
+            content = built
+            savedAt = c.saved
+        }
         do {
             var id = ref.eventID
             if id == nil { id = try await resolveEventID() }
@@ -145,15 +159,17 @@ struct GameDetailView: View {
             let sum = try await ESPNClient.summary(sport: ref.league.sport, slug: ref.league.slug, eventID: id)
             if let built = GameDetailBuilder.build(sum, league: ref.league) {
                 content = built
+                savedAt = nil
             }
         } catch {
-            failed = true
+            // A saved copy on screen stays; only a blank screen counts as failure.
+            if content == nil { failed = true }
         }
     }
 
     #if canImport(ActivityKit)
     private func startLive(_ c: GameDetailContent, _ id: String) {
-        LiveGame.start(key: id, title: ref.league.title, score: c.title, detail: c.status)
+        LiveGame.start(key: id, title: ref.league.title, league: ref.league.id, day: ESPNClient.ymd(ref.date), score: c.title, detail: c.status)
     }
     #endif
 

@@ -116,7 +116,17 @@ extension ESPNClient {
     static func summary(sport: String, slug: String, eventID: String) async throws -> GameSummary {
         let s = "https://site.api.espn.com/apis/site/v2/sports/\(sport)/\(slug)/summary?event=\(eventID)"
         guard let url = URL(string: s) else { throw URLError(.badURL) }
-        return try await get(url, as: GameSummary.self)
+        let data = try await getRaw(url)
+        let decoded = try JSONDecoder().decode(GameSummary.self, from: data)
+        DiskCache.save(data, key: "summary-\(eventID)")
+        return decoded
+    }
+
+    /// The last box score saved for this game, with when it was saved.
+    static func cachedSummary(eventID: String) -> (summary: GameSummary, saved: Date)? {
+        guard let c = DiskCache.load(key: "summary-\(eventID)"),
+              let sum = try? JSONDecoder().decode(GameSummary.self, from: c.data) else { return nil }
+        return (sum, c.saved)
     }
 }
 

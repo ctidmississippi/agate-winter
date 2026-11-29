@@ -69,6 +69,16 @@ enum Fmt {
         return parser.date(from: s) ?? parserSeconds.date(from: s)
     }
 
+    /// "just now", "4 min ago", "2 hr ago", or the day for anything older.
+    static func ago(_ d: Date?) -> String {
+        guard let d else { return "never" }
+        let secs = Int(Date().timeIntervalSince(d))
+        if secs < 60 { return "just now" }
+        if secs < 3600 { return "\(secs / 60) min ago" }
+        if secs < 86_400 { return "\(secs / 3600) hr ago" }
+        return shortDate.string(from: d)
+    }
+
     static func time(_ d: Date?) -> String { d.map { clock.string(from: $0) } ?? "TBA" }
     static func dayTime(_ d: Date?) -> String { d.map { dayClock.string(from: $0) } ?? "TBA" }
     static func shortDay(_ d: Date?) -> String { d.map { shortDate.string(from: $0) } ?? "" }

@@ -6,6 +6,8 @@ import SwiftUI
 struct DaySlateCard: View {
     let date: Date
     let groups: [GroupSection]
+    /// Spoiler-free: matchups only, no scores and no results for events that have no two sides.
+    var hideScores = false
 
     private struct Section: Identifiable {
         let id = UUID()
@@ -18,6 +20,7 @@ struct DaySlateCard: View {
         groups.flatMap { g in
             g.blocks.compactMap { b -> Section? in
                 let rows = b.rows.filter { ($0.kind == .line && $0.game != nil) || $0.kind == .live }
+                    .filter { !hideScores || $0.sides.count == 2 }
                 return rows.isEmpty ? nil : Section(title: b.title, sport: b.sport, rows: rows)
             }
         }
@@ -44,13 +47,15 @@ struct DaySlateCard: View {
                     .padding(.top, 8)
                 ForEach(sec.rows) { r in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(r.left)
+                        Text(hideScores ? r.sides.map { $0.name }.joined(separator: " vs. ") : r.left)
                             .font(.line(11.5))
                             .foregroundStyle(Theme.Light.ink)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(r.right)
-                            .font(.line(10.5))
-                            .foregroundStyle(Theme.Light.muted)
+                        if !hideScores {
+                            Text(r.right)
+                                .font(.line(10.5))
+                                .foregroundStyle(Theme.Light.muted)
+                        }
                     }
                 }
             }
@@ -159,6 +164,8 @@ struct DayShareSheet: View {
     let groups: [GroupSection]
     var showDone = true
     @State private var mode = 0
+    @State private var preset = SharePreset.card
+    @State private var hideScores = false
     @State private var shareUI: UIImage?
     @State private var showActivity = false
 
@@ -172,8 +179,8 @@ struct DayShareSheet: View {
                 .pickerStyle(.segmented)
                 Button {
                     shareUI = mode == 0
-                        ? renderShareImage(FrontPageCard(date: date, groups: groups))
-                        : renderShareImage(DaySlateCard(date: date, groups: groups))
+                        ? renderShareImage(FrontPageCard(date: date, groups: groups), preset: preset)
+                        : renderShareImage(DaySlateCard(date: date, groups: groups, hideScores: hideScores), preset: preset)
                     showActivity = shareUI != nil
                 } label: { Image(systemName: "square.and.arrow.up") }
                 .padding(.leading, 8)
@@ -188,11 +195,25 @@ struct DayShareSheet: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
 
+            HStack {
+                Picker("Shape", selection: $preset) {
+                    ForEach(SharePreset.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                if mode == 1 {
+                    Toggle("Hide scores", isOn: $hideScores)
+                        .toggleStyle(.button)
+                        .font(.sans(12 * s, bold: true))
+                }
+            }
+            .tint(Theme.accent)
+            .padding(.horizontal, 16)
+
             ScrollView {
                 if mode == 0 {
                     FrontPageCard(date: date, groups: groups)
                 } else {
-                    DaySlateCard(date: date, groups: groups)
+                    DaySlateCard(date: date, groups: groups, hideScores: hideScores)
                 }
             }
             .background(Theme.paper)

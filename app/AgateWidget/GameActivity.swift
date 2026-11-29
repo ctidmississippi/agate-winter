@@ -10,6 +10,9 @@ struct AgateGameAttributes: ActivityAttributes {
     }
     var title: String
     var key: String
+    /// League id and day (yyyyMMdd), so a tap on the activity can open this game's box score.
+    var league: String = ""
+    var day: String = ""
 }
 
 /// A lock-screen countdown to the start of an event. Also copied in AgateWidget/GameActivity.swift. Keep identical.

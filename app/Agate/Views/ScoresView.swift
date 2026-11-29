@@ -155,8 +155,8 @@ struct ScoresView: View {
         }
         if store.offline || store.showingSaved {
             StatusLine(text: store.offline
-                       ? "Can't reach the score feeds. Showing saved scores from \(Fmt.time(store.updated ?? Date()))."
-                       : "Showing saved scores from \(Fmt.time(store.updated ?? Date())) while the feeds respond.")
+                       ? "Can't reach the score feeds. Showing the last saved scores, updated \(Fmt.ago(store.updated))."
+                       : "Showing saved scores, updated \(Fmt.ago(store.updated)), while the feeds respond.")
         }
         if !store.failures.isEmpty && !store.offline {
             StatusLine(text: "No response from: " + store.failures.joined(separator: ", ") + ".")
@@ -171,7 +171,7 @@ struct ScoresView: View {
             .padding(.vertical, 8)
         }
         if let updated = store.updated {
-            StatusLine(text: "Via ESPN, NHL, MLB · refreshed \(Fmt.time(updated))")
+            StatusLine(text: "Via ESPN, NHL, MLB · updated \(Fmt.ago(updated)) (\(Fmt.time(updated)))")
         }
     }
 

@@ -12,12 +12,16 @@ enum ESPNClient {
     private static let siteBase = "https://site.api.espn.com/apis/site/v2/sports"
     private static let v2Base = "https://site.api.espn.com/apis/v2/sports"
 
-    static func get<T: Decodable>(_ url: URL, as type: T.Type) async throws -> T {
+    static func getRaw(_ url: URL) async throws -> Data {
         let (data, response) = try await session.data(from: url)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
         }
-        return try JSONDecoder().decode(T.self, from: data)
+        return data
+    }
+
+    static func get<T: Decodable>(_ url: URL, as type: T.Type) async throws -> T {
+        try JSONDecoder().decode(T.self, from: try await getRaw(url))
     }
 
     static func ymd(_ date: Date) -> String {

@@ -10,6 +10,9 @@ struct AgateGameAttributes: ActivityAttributes {
     }
     var title: String
     var key: String
+    /// League id and day (yyyyMMdd), so a tap on the activity can open this game's box score.
+    var league: String = ""
+    var day: String = ""
 }
 
 /// A lock-screen countdown to the start of an event. Also copied in AgateWidget/GameActivity.swift. Keep identical.
@@ -28,14 +31,14 @@ struct AgateCountdownAttributes: ActivityAttributes {
 enum LiveGame {
     static var current: Activity<AgateGameAttributes>?
 
-    static func start(key: String, title: String, score: String, detail: String) {
+    static func start(key: String, title: String, league: String, day: String, score: String, detail: String) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         Task {
             for a in Activity<AgateGameAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
         }
         let state = AgateGameAttributes.ContentState(score: score, detail: detail)
-        current = try? Activity.request(attributes: AgateGameAttributes(title: title, key: key),
-                                        content: .init(state: state, staleDate: nil))
+        current = try? Activity.request(attributes: AgateGameAttributes(title: title, key: key, league: league, day: day),
+                                        content: .init(state: state, staleDate: Date().addingTimeInterval(20 * 60)))
     }
 
     static var key: String? { current?.attributes.key }
@@ -48,7 +51,7 @@ enum LiveGame {
                 await a.end(.init(state: state, staleDate: nil), dismissalPolicy: .after(Date().addingTimeInterval(1800)))
                 current = nil
             } else {
-                await a.update(.init(state: state, staleDate: nil))
+                await a.update(.init(state: state, staleDate: Date().addingTimeInterval(20 * 60)))
             }
         }
     }
