@@ -22,9 +22,20 @@ struct TodayBrief: View {
     /// Games still to be played today, soonest first.
     private var slate: [Row] {
         let now = Date()
-        return groups.flatMap { $0.blocks.flatMap { $0.rows } }
-            .filter { $0.kind == .line && $0.story == nil && !$0.isFinal && ($0.start ?? .distantPast) > now && !$0.sides.isEmpty }
-            .sorted { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) }
+        var rows: [Row] = []
+        for g in groups {
+            for b in g.blocks {
+                for r in b.rows {
+                    guard r.kind == .line, r.story == nil, !r.isFinal, !r.sides.isEmpty else { continue }
+                    guard let start = r.start, start > now else { continue }
+                    rows.append(r)
+                }
+            }
+        }
+        rows.sort { (a: Row, b: Row) -> Bool in
+            (a.start ?? Date.distantFuture) < (b.start ?? Date.distantFuture)
+        }
+        return rows
     }
 
     private var tomorrowRows: [Row] {
