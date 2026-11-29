@@ -48,14 +48,14 @@ extension Font {
     }
     /// Scales with Dynamic Type.
     static func plate(_ size: CGFloat, _ weight: Int = 600) -> Font {
-        .custom(plateName(weight), size: size, relativeTo: .body)
+        .custom(plateName(weight), size: size * UI.s, relativeTo: .body)
     }
     /// Fixed size, for numbers that sit on a plate of fixed size.
     static func fixedPlate(_ size: CGFloat, _ weight: Int = 600) -> Font {
-        .custom(plateName(weight), fixedSize: size)
+        .custom(plateName(weight), fixedSize: size * UI.s)
     }
     static func line(_ size: CGFloat, semi: Bool = false) -> Font {
-        .custom(semi ? "MonsterLine-SemiBold" : "MonsterLine-Medium", size: size, relativeTo: .body)
+        .custom(semi ? "MonsterLine-SemiBold" : "MonsterLine-Medium", size: size * UI.s, relativeTo: .body)
     }
 }
 

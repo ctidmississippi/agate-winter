@@ -63,8 +63,8 @@ struct Plate: View {
     @Environment(\.park) private var park
     let text: String
     var paint = false
-    var width: CGFloat = 36
-    var height: CGFloat = 30
+    var width: CGFloat = ui(36)
+    var height: CGFloat = ui(30)
     var size: CGFloat = 19
 
     var body: some View {
@@ -102,8 +102,8 @@ struct StatusPlate: View {
             .minimumScaleFactor(0.8)
             .foregroundColor(live ? Color.white : park.wallDeep)
             .padding(.horizontal, 5)
-            .frame(width: 68)
-            .frame(minHeight: 40)
+            .frame(width: ui(68))
+            .frame(minHeight: ui(40))
             .background(
                 RoundedRectangle(cornerRadius: 2)
                     .fill(live ? park.live : Color(hex: 0xf1eee0))
@@ -140,7 +140,7 @@ struct ParkHeader: View {
                         .foregroundColor(park.paint.opacity(0.8))
                 }
                 Spacer(minLength: 8)
-                if park == .wrigley { ClockFace() } else { HeightGauge() }
+                if park == .wrigley { ClockFace() } else { HeightGaugeBadge() }
             }
             .padding(.horizontal, 16)
             .padding(.top, 10)
@@ -156,20 +156,6 @@ struct ParkHeader: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
         }
-    }
-}
-
-private struct HeightGauge: View {
-    @Environment(\.park) private var park
-    var body: some View {
-        VStack(spacing: 4) {
-            Text("37′ 2″").font(.fixedPlate(20, 600)).foregroundColor(park.paint)
-            Text("WALL HEIGHT").font(.fixedPlate(8, 500)).tracking(1.5).foregroundColor(park.paint.opacity(0.7))
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 2).fill(park.plate))
-        .shadow(color: Color.black.opacity(0.5), radius: 0, x: 0, y: 2)
     }
 }
 
@@ -259,23 +245,35 @@ struct ParkSwitch: View {
 
 struct PageScaffold<Content: View>: View {
     @Environment(\.park) private var park
+    @Environment(\.sidebar) private var sidebar
     var showHeader = true
+    /// The narrowest a board column may get (before Mac scaling); the page fits as many columns as that allows.
+    var minColumn: CGFloat = 380
     private let content: Content
 
-    init(showHeader: Bool = true, @ViewBuilder content: () -> Content) {
+    init(showHeader: Bool = true, minColumn: CGFloat = 380, @ViewBuilder content: () -> Content) {
         self.showHeader = showHeader
+        self.minColumn = minColumn
         self.content = content()
     }
 
     var body: some View {
-        ZStack {
-            WallBackground(park: park)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if showHeader { ParkHeader() }
-                    VStack(alignment: .leading, spacing: 0) { content }
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 40)
+        GeometryReader { geo in
+            let pad: CGFloat = geo.size.width > 700 ? ui(28) : 16
+            let inner = min(geo.size.width, ui(2200)) - pad * 2
+            let cols = max(1, min(4, Int(inner / ui(minColumn))))
+            ZStack {
+                WallBackground(park: park)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if showHeader && !sidebar { ParkHeader() }
+                        VStack(alignment: .leading, spacing: 0) { content }
+                            .padding(.horizontal, pad)
+                            .padding(.bottom, 40)
+                    }
+                    .frame(maxWidth: ui(2200))
+                    .frame(maxWidth: .infinity)
+                    .environment(\.boardColumns, cols)
                 }
             }
         }

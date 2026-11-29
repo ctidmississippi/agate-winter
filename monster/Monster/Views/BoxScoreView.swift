@@ -153,12 +153,12 @@ struct LineScoreBoard: View {
         ScrollView(.horizontal, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 3) {
-                    Color.clear.frame(width: 54, height: 1)
+                    Color.clear.frame(width: ui(54), height: 1)
                     ForEach(Array(table.headers.dropFirst(2).enumerated()), id: \.offset) { _, h in
                         Text(h)
                             .font(.plate(11, 500))
                             .foregroundColor(park.paint.opacity(0.85))
-                            .frame(width: 30)
+                            .frame(width: ui(30))
                     }
                 }
                 ForEach(Array(table.rows.enumerated()), id: \.offset) { _, cells in
@@ -167,9 +167,9 @@ struct LineScoreBoard: View {
                             .font(.plate(18, 700))
                             .tracking(0.5)
                             .foregroundColor(park.paint)
-                            .frame(width: 54, alignment: .leading)
+                            .frame(width: ui(54), alignment: .leading)
                         ForEach(Array(cells.dropFirst(2).enumerated()), id: \.offset) { i, c in
-                            Plate(text: c, paint: i == cells.count - 3, width: 30, height: 34, size: 18)
+                            Plate(text: c, paint: i == cells.count - 3, width: ui(30), height: ui(34), size: 18)
                         }
                     }
                 }

@@ -26,7 +26,7 @@ struct ScoresView: View {
     }
 
     var body: some View {
-        PageScaffold {
+        PageScaffold(minColumn: 380) {
             dateline
             dateBar
             chips
@@ -51,8 +51,8 @@ struct ScoresView: View {
                 await store.load(date: date, leagues: enabledLeagues, only: live.isEmpty ? nil : live)
             }
         }
-        .sheet(isPresented: $showSettings) { SettingsView() }
-        .sheet(item: $openGame) { BoxScoreView(ref: $0) }
+        .sheet(isPresented: $showSettings) { SettingsView().macSheetSize() }
+        .sheet(item: $openGame) { BoxScoreView(ref: $0).macSheetSize() }
         .toolbarBackground(park.wallDeep, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(.dark, for: .tabBar)
@@ -82,8 +82,10 @@ struct ScoresView: View {
     private var dateBar: some View {
         HStack(spacing: 16) {
             Button { shift(-1) } label: { Image(systemName: "chevron.left") }
+                .keyboardShortcut(.leftArrow, modifiers: .command)
                 .accessibilityLabel("Previous day")
             Button { shift(1) } label: { Image(systemName: "chevron.right") }
+                .keyboardShortcut(.rightArrow, modifiers: .command)
                 .accessibilityLabel("Next day")
             if !isToday {
                 Button { date = Date() } label: {
@@ -98,7 +100,8 @@ struct ScoresView: View {
             Button { showSettings = true } label: { Image(systemName: "gearshape") }
                 .accessibilityLabel("Settings")
         }
-        .font(.system(size: 17, weight: .semibold))
+        .font(.system(size: ui(17), weight: .semibold))
+        .buttonStyle(.plain)
         .foregroundColor(park.paint)
         .padding(.vertical, 12)
     }
@@ -129,7 +132,7 @@ struct ScoresView: View {
     @ViewBuilder private var content: some View {
         ForEach(visibleGroups) { group in
             SectionLabel(text: group.title)
-            ForEach(group.blocks) { block in
+            Masonry(items: group.blocks, weight: { $0.rows.count + 2 }) { block in
                 BlockBoard(block: block, onOpen: { openGame = $0 })
             }
         }
@@ -249,7 +252,7 @@ struct RowBoard: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .foregroundColor(park.paint.opacity(finished && !row.sides[i].won ? 0.55 : 1))
-                        .frame(height: 30, alignment: .leading)
+                        .frame(height: ui(30), alignment: .leading)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
