@@ -12,7 +12,7 @@ struct RanksView: View {
     private var league: League { Catalog.withRankings.first { $0.id == leagueID } ?? Catalog.withRankings[0] }
 
     var body: some View {
-        PageScaffold {
+        PageScaffold(minColumn: 460) {
             modePicker.padding(.top, 16)
             if mode == "polls" {
                 HStack {
@@ -21,13 +21,13 @@ struct RanksView: View {
                     if loading { ProgressView().controlSize(.small).tint(park.paint) }
                 }
                 .padding(.top, 12)
-                ForEach(tables) { BoardTable(table: $0, rankPlates: true) }
+                Masonry(items: tables, weight: { $0.rows.count + 3 }) { BoardTable(table: $0, rankPlates: true) }
                 if failed { StatusText(text: "Couldn't load polls. Pull down to retry.") }
                 else if tables.isEmpty && !loading { StatusText(text: "No polls are out for this sport right now.") }
                 StatusText(text: "Via ESPN")
             } else {
                 StatusText(text: "ESPN's FPI (football) and BPI (basketball) update daily.")
-                ForEach(power.tables) { BoardTable(table: $0, rankPlates: true) }
+                Masonry(items: power.tables, weight: { $0.rows.count + 3 }) { BoardTable(table: $0, rankPlates: true) }
                 if power.loading && power.tables.isEmpty { ProgressView().tint(park.paint).frame(maxWidth: .infinity).padding() }
                 if power.failed { StatusText(text: "Couldn't load the power indexes. Pull down to try again.") }
             }

@@ -19,14 +19,14 @@ struct StandingsView: View {
     private var league: League { Catalog.withStandings.first { $0.id == leagueID } ?? Catalog.withStandings[0] }
 
     var body: some View {
-        PageScaffold {
+        PageScaffold(minColumn: 500) {
             HStack {
                 LeagueMenu(title: league.title, leagues: Catalog.withStandings, selection: $leagueID)
                 Spacer()
                 if loading { ProgressView().controlSize(.small).tint(park.paint) }
             }
             .padding(.top, 16)
-            ForEach(tables) { BoardTable(table: $0) }
+            Masonry(items: tables, weight: { $0.rows.count + 3 }) { BoardTable(table: $0) }
             if failed && tables.isEmpty { StatusText(text: "Couldn't load standings. Pull down to retry.") }
             else if failed, let saved = savedAt {
                 StatusText(text: "Can't reach the feed. Showing the saved copy from \(Fmt.ago(saved)). Pull down to retry.")
@@ -96,13 +96,15 @@ struct LeagueMenu: View {
         } label: {
             HStack(spacing: 8) {
                 Text(title.uppercased()).font(.plate(18, 700)).tracking(1.5)
-                Image(systemName: "chevron.down").font(.system(size: 13, weight: .bold))
+                Image(systemName: "chevron.down").font(.system(size: ui(13), weight: .bold))
             }
             .foregroundColor(park.wallDeep)
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .background(RoundedRectangle(cornerRadius: 3).fill(park.paint))
         }
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
     }
 }
 
@@ -114,7 +116,7 @@ struct BoardTable: View {
     var rankPlates = false
 
     private var rankWidth: CGFloat {
-        table.rows.allSatisfy { ($0.first ?? "").isEmpty } ? 0 : (rankPlates ? 34 : 26)
+        table.rows.allSatisfy { ($0.first ?? "").isEmpty } ? 0 : ui(rankPlates ? 34 : 26)
     }
     private var plateColumn: Int? {
         guard table.headers.count > 2 else { return nil }
@@ -125,8 +127,8 @@ struct BoardTable: View {
     private func width(_ i: Int) -> CGFloat {
         let longest = max(table.headers.indices.contains(i) ? table.headers[i].count : 0,
                           table.rows.map { $0.indices.contains(i) ? $0[i].count : 0 }.max() ?? 0)
-        if i == 1 { return min(190, max(110, CGFloat(longest) * 8.5 + 8)) }
-        return max(44, CGFloat(longest) * 8 + 14)
+        if i == 1 { return ui(min(190, max(110, CGFloat(longest) * 8.5 + 8))) }
+        return ui(max(44, CGFloat(longest) * 8 + 14))
     }
 
     var body: some View {
@@ -171,7 +173,7 @@ struct BoardTable: View {
                 if i == 0 {
                     if rankWidth > 0 {
                         if rankPlates && !cell.isEmpty {
-                            Plate(text: cell, width: rankWidth, height: 26, size: 15)
+                            Plate(text: cell, width: rankWidth, height: ui(26), size: 15)
                         } else {
                             Text(cell)
                                 .font(.plate(14, 500))
@@ -187,7 +189,7 @@ struct BoardTable: View {
                         .foregroundColor(park.paint)
                         .frame(width: width(1), alignment: .leading)
                 } else if let pc = plateColumn, i == pc {
-                    Plate(text: cell, width: width(i), height: 26, size: 15)
+                    Plate(text: cell, width: width(i), height: ui(26), size: 15)
                 } else {
                     Text(cell)
                         .font(.plate(14, 500))
