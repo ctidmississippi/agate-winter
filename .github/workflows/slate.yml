@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   slate:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: slate
@@ -19,7 +19,7 @@ jobs:
           grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#*Slate/}"; done
           grep -q "BUILD SUCCEEDED" build.log
   slate-catalyst:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: slate
