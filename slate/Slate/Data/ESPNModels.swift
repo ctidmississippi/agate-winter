@@ -130,7 +130,20 @@ struct Team: Decodable {
     let shortDisplayName: String?
     let color: String?
     let alternateColor: String?
-    let logo: String?
+    let logos: [TeamLogo]?
+    let logoDirect: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, location, name, nickname, abbreviation, displayName, shortDisplayName, color, alternateColor, logos
+        case logoDirect = "logo"
+    }
+
+    /// Scoreboards give a single `logo`; standings give a `logos` list.
+    var logo: String? { logoDirect ?? logos?.first?.href }
+}
+
+struct TeamLogo: Decodable {
+    let href: String?
 }
 
 struct Athlete: Decodable {

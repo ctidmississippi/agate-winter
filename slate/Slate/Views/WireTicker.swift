@@ -138,10 +138,10 @@ struct WireTicker: View {
                 HStack(spacing: 26) {
                     ForEach(list) { g in
                         HStack(spacing: 6) {
-                            Logo(url: g.away.logo, size: 20)
+                            Rectangle().fill(g.away.color).frame(width: 4, height: 18)
                             Text(g.away.abbr).font(.plate(16)).foregroundColor(Slt.ink)
                             Text(g.state == .pre ? "@" : g.away.score).font(.cond(15)).foregroundColor(Slt.muted)
-                            Logo(url: g.home.logo, size: 20)
+                            Rectangle().fill(g.home.color).frame(width: 4, height: 18)
                             Text(g.home.abbr).font(.plate(16)).foregroundColor(Slt.ink)
                             if g.state != .pre {
                                 Text(g.home.score).font(.cond(15)).foregroundColor(Slt.muted)
