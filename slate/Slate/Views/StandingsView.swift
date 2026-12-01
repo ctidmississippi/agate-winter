@@ -13,7 +13,7 @@ struct StandingsView: View {
     private var league: League { Catalog.withStandings.first { $0.id == leagueID } ?? Catalog.withStandings[0] }
 
     var body: some View {
-        NavigationStack {
+        Group {
             PageScroll {
                 Masthead(title: "Standings", motto: "“Where everyone stands, in small type.”")
                 Rule(height: 1)

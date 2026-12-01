@@ -15,7 +15,7 @@ struct CalendarView: View {
     @State private var tourney: [Block] = []
 
     var body: some View {
-        NavigationStack {
+        Group {
             PageScroll {
                 Masthead(title: "The Calendar", motto: "“A week at a time.”")
                 Rule(height: 1)

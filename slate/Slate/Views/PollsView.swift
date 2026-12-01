@@ -11,7 +11,7 @@ struct PollsView: View {
     private var league: League { Catalog.withRankings.first { $0.id == leagueID } ?? Catalog.withRankings[0] }
 
     var body: some View {
-        NavigationStack {
+        Group {
             PageScroll {
                 Masthead(title: "The Polls", motto: "“Ranked, ranked again, and ranked once more.”")
                 Rule(height: 1)

@@ -23,7 +23,7 @@ struct SeasonListView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             PageScroll {
                 Masthead(title: title, motto: motto)
                 Rule(height: 1)

@@ -19,7 +19,7 @@ struct PostseasonView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             PageScroll {
                 Masthead(title: mode == 0 ? "The Brackets" : "Bowl Season", motto: mode == 0 ? "“Win or go home.”" : "“Thirty-odd bowls and a playoff.”")
                 Rule(height: 1)
