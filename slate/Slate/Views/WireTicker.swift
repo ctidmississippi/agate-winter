@@ -5,7 +5,7 @@ private struct WidthKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-/// Endless right-to-left scroller.
+/// Endless right-to-left scroller driven by one linear animation, so it glides instead of stepping.
 struct Marquee<Content: View>: View {
     let speed: Double
     let content: Content
@@ -18,22 +18,37 @@ struct Marquee<Content: View>: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 24.0)) { tl in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                let off: CGFloat = width > 1 ? CGFloat((t * speed).truncatingRemainder(dividingBy: Double(width))) : 0
-                HStack(spacing: 0) {
-                    content.background(GeometryReader { g in
-                        Color.clear.preference(key: WidthKey.self, value: g.size.width)
-                    })
-                    content
-                }
-                .fixedSize()
-                .offset(x: -off)
-                .frame(width: geo.size.width, alignment: .leading)
-            }
+            MarqueeRunner(width: width, speed: speed, viewWidth: geo.size.width, content: content)
+                .id(Int(width))
         }
         .clipped()
         .onPreferenceChange(WidthKey.self) { width = $0 }
+    }
+}
+
+private struct MarqueeRunner<C: View>: View {
+    let width: CGFloat
+    let speed: Double
+    let viewWidth: CGFloat
+    let content: C
+    @State private var x: CGFloat = 0
+
+    var body: some View {
+        HStack(spacing: 0) {
+            content.background(GeometryReader { g in
+                Color.clear.preference(key: WidthKey.self, value: g.size.width)
+            })
+            content
+        }
+        .fixedSize()
+        .offset(x: x)
+        .frame(width: viewWidth, alignment: .leading)
+        .onAppear {
+            guard width > 1 else { return }
+            withAnimation(.linear(duration: Double(width) / speed).repeatForever(autoreverses: false)) {
+                x = -width
+            }
+        }
     }
 }
 

@@ -161,6 +161,7 @@ struct CourtStrip: View {
 
 struct HubView: View {
     @EnvironmentObject private var data: SlateData
+    @EnvironmentObject private var nav: Nav
     @AppStorage("hiddenPanels") private var hiddenRaw = ""
     @AppStorage("dataSaver") private var dataSaver = false
     @State private var open: Set<String> = []
@@ -212,7 +213,7 @@ struct HubView: View {
 
     @ViewBuilder private func panelView(_ panel: Panel) -> some View {
         if panel.style == .fantasy {
-            NavigationLink(value: Dest.dontMiss) {
+            Button { nav.path.append(Dest.dontMiss) } label: {
                 HStack {
                     Text(panel.title.uppercased()).plate(26, spacing: 3, color: .white)
                     Spacer()
@@ -240,7 +241,7 @@ struct HubView: View {
                     CourtStrip(a: Color(uiColor: UIColor(hex: 0xb98c4e)), b: Color(uiColor: UIColor(hex: 0xd4a574)))
                 }
             }
-            .overlay(Rectangle().stroke(panel.border, lineWidth: panel.lightBody || panel.style == .gridiron ? 4 : 2))
+            .overlay(Rectangle().stroke(panel.border, lineWidth: panel.lightBody || panel.style == .gridiron ? 4 : 2).allowsHitTesting(false))
         }
     }
 
@@ -294,19 +295,19 @@ struct HubView: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 if teamPanel {
-                    NavigationLink(value: Dest.scoreboard(panel.id)) { actionLabel("SCORES", line) }.buttonStyle(.plain)
+                    Button { nav.path.append(Dest.scoreboard(panel.id)) } label: { actionLabel("SCORES", line) }.buttonStyle(.plain)
                 }
                 if !standingsIDs.isEmpty {
-                    NavigationLink(value: Dest.standings(panel.id)) { actionLabel("STANDINGS", line) }.buttonStyle(.plain)
+                    Button { nav.path.append(Dest.standings(panel.id)) } label: { actionLabel("STANDINGS", line) }.buttonStyle(.plain)
                 }
                 if ranked {
-                    NavigationLink(value: Dest.polls) { actionLabel("RANKINGS", line) }.buttonStyle(.plain)
+                    Button { nav.path.append(Dest.polls) } label: { actionLabel("RANKINGS", line) }.buttonStyle(.plain)
                 }
                 if panel.leagueIDs.contains(where: { SlateData.powerSpec(Catalog.league($0) ?? Catalog.all[0]) != nil }) {
-                    NavigationLink(value: Dest.ratings) { actionLabel("DEEP CUTS", line) }.buttonStyle(.plain)
+                    Button { nav.path.append(Dest.ratings) } label: { actionLabel("DEEP CUTS", line) }.buttonStyle(.plain)
                 }
                 if !teamPanel {
-                    NavigationLink(value: Dest.polls) { actionLabel("RANKINGS", line) }.buttonStyle(.plain)
+                    Button { nav.path.append(Dest.polls) } label: { actionLabel("RANKINGS", line) }.buttonStyle(.plain)
                 }
             }
             .padding(2)
@@ -332,7 +333,7 @@ struct HubView: View {
             MiniGame(game: g, ink: ink, multi: teamIDs.count > 1)
         }
         if all.count > cut.count {
-            NavigationLink(value: Dest.scoreboard(panel.id)) {
+            Button { nav.path.append(Dest.scoreboard(panel.id)) } label: {
                 Text("ALL \(all.count) GAMES →").plate(15, spacing: 3, color: panel.accent)
             }
             .buttonStyle(.plain)

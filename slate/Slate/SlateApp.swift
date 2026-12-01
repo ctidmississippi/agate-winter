@@ -13,15 +13,19 @@ struct SlateApp: App {
     }
 }
 
+final class Nav: ObservableObject {
+    @Published var path: [Dest] = []
+}
+
 struct RootView: View {
     @StateObject private var data = SlateData.shared
-    @State private var path: [Dest] = []
+    @StateObject private var nav = Nav()
     @State private var showSettings = false
 
     var body: some View {
         VStack(spacing: 0) {
-            SlateHeader(canGoBack: !path.isEmpty, back: { if !path.isEmpty { path.removeLast() } }, menu: { AnyView(menu) })
-            NavigationStack(path: $path) {
+            SlateHeader(canGoBack: !nav.path.isEmpty, back: { if !nav.path.isEmpty { nav.path.removeLast() } }, menu: { AnyView(menu) })
+            NavigationStack(path: $nav.path) {
                 HubView()
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: Dest.self) { dest in
@@ -32,6 +36,7 @@ struct RootView: View {
         }
         .background(Slt.navy.ignoresSafeArea(edges: .top))
         .environmentObject(data)
+        .environmentObject(nav)
         .preferredColorScheme(.light)
         .tint(Slt.navy)
         .sheet(isPresented: $showSettings) { SettingsView() }
@@ -55,11 +60,11 @@ struct RootView: View {
 
     private var menu: some View {
         Menu {
-            Button { path = [.dontMiss] } label: { Label("Don't Miss", systemImage: "bell.badge") }
-            Button { path = [.polls] } label: { Label("Polls", systemImage: "list.number") }
-            Button { path = [.ratings] } label: { Label("Deep cuts · BPI and FPI", systemImage: "chart.bar") }
-            Button { path = [.olympics] } label: { Label("Winter and Summer Games", systemImage: "snowflake") }
-            Button { path = [] } label: { Label("Home", systemImage: "house") }
+            Button { nav.path = [.dontMiss] } label: { Label("Don't Miss", systemImage: "bell.badge") }
+            Button { nav.path = [.polls] } label: { Label("Polls", systemImage: "list.number") }
+            Button { nav.path = [.ratings] } label: { Label("Deep cuts · BPI and FPI", systemImage: "chart.bar") }
+            Button { nav.path = [.olympics] } label: { Label("Winter and Summer Games", systemImage: "snowflake") }
+            Button { nav.path = [] } label: { Label("Home", systemImage: "house") }
             Button { showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
         } label: {
             Image(systemName: "line.3.horizontal")

@@ -273,7 +273,7 @@ struct ScoreboardView: View {
                 }
             }
             .background(Color.white)
-            .overlay(Rectangle().stroke(Slt.navyDeep, lineWidth: 3))
+            .overlay(Rectangle().stroke(Slt.navyDeep, lineWidth: 3).allowsHitTesting(false))
             .padding(.bottom, 22)
         }
     }
@@ -416,7 +416,7 @@ struct ScoreboardView: View {
                 }
             }
             .background(Color.white)
-            .overlay(Rectangle().stroke(Slt.navyDeep, lineWidth: 3))
+            .overlay(Rectangle().stroke(Slt.navyDeep, lineWidth: 3).allowsHitTesting(false))
             .padding(.bottom, 22)
         }
     }
