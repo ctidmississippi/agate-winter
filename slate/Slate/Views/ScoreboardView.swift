@@ -263,7 +263,7 @@ struct ScoreboardView: View {
             }
             .padding(.bottom, 6)
             Rectangle().fill(Slt.navy).frame(height: 3).padding(.bottom, 12)
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(items) { g in
                     Button { open(g) } label: {
                         if mode == "cards" { cardView(g) } else { lineView(g) }
@@ -395,7 +395,7 @@ struct ScoreboardView: View {
             }
             .padding(.bottom, 6)
             Rectangle().fill(Slt.navy).frame(height: 3).padding(.bottom, 8)
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(groups[n] ?? []) { g in
                     Button { open(g) } label: {
                         HStack(spacing: 10) {

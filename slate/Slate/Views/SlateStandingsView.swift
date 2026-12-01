@@ -54,7 +54,7 @@ struct SlateStandingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 18) {
                 Text(title.uppercased()).font(.plate(40)).tracking(1).foregroundColor(Slt.ink)
                 if leagueIDs.count > 1 {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -105,7 +105,7 @@ struct SlateStandingsView: View {
         if sorted.allSatisfy({ Self.sortKey($0) != nil }) {
             sorted.sort { (Self.sortKey($0) ?? 0) < (Self.sortKey($1) ?? 0) }
         }
-        return VStack(spacing: 0) {
+        return LazyVStack(spacing: 0) {
             HStack {
                 Text(name.uppercased()).plate(16, spacing: 4, color: .white)
                 Spacer()

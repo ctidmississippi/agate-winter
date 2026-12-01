@@ -129,23 +129,23 @@ final class SlateData: ObservableObject {
     }
 
     private func fetch(_ leagues: [League]) async {
-        var results: [(String, [ESPNEvent]?)] = []
-        await withTaskGroup(of: (String, [ESPNEvent]?).self) { group in
+        var results: [(String, [SGame]?, [Block]?)] = []
+        await withTaskGroup(of: (String, [SGame]?, [Block]?).self) { group in
             for l in leagues {
-                group.addTask { (l.id, try? await ESPNClient.scoreboard(l, date: Date())) }
+                group.addTask {
+                    // Fetch and convert off the main thread so the UI never waits on it.
+                    guard let events = try? await ESPNClient.scoreboard(l, date: Date()) else { return (l.id, nil, nil) }
+                    if l.kind == .team { return (l.id, SlateData.games(l, events), nil) }
+                    return (l.id, nil, BlockBuilder.blocks(for: l, events: events, day: Date()))
+                }
             }
             for await r in group { results.append(r) }
         }
         if Task.isCancelled { return }
         var any = false
-        for (id, events) in results {
-            guard let events, let league = Catalog.league(id) else { continue }
-            any = true
-            if league.kind == .team {
-                today[id] = Self.games(league, events)
-            } else {
-                blocks[id] = BlockBuilder.blocks(for: league, events: events, day: Date())
-            }
+        for (id, g, b) in results {
+            if let g { today[id] = g; any = true }
+            if let b { blocks[id] = b; any = true }
         }
         if any {
             updated = Date()
