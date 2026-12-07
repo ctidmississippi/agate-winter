@@ -66,7 +66,6 @@ struct Competition: Decodable {
     let type: CompetitionType?
     let neutralSite: Bool?
     let round: Round?
-    let odds: [OddsInfo]?
     let series: PlayoffSeries?
     let headlines: [CompHeadline]?
 }
@@ -75,11 +74,6 @@ struct Competition: Decodable {
 struct CompHeadline: Decodable {
     let description: String?
     let shortLinkText: String?
-}
-
-struct OddsInfo: Decodable {
-    let details: String?
-    let overUnder: Double?
 }
 
 struct CompRecord: Decodable {
@@ -154,7 +148,21 @@ struct Address: Decodable {
 }
 
 struct Broadcast: Decodable {
+    let market: String?
     let names: [String]?
+}
+
+extension Competition {
+    /// The channel to watch: national broadcasts first, at most two names ("ESPN / ESPN+").
+    var tv: String? {
+        let all = broadcasts ?? []
+        let national = all.filter { ($0.market ?? "").lowercased() == "national" }
+        var names: [String] = []
+        for b in (national.isEmpty ? all : national) {
+            for n in b.names ?? [] where !n.isEmpty && !names.contains(n) { names.append(n) }
+        }
+        return names.isEmpty ? nil : names.prefix(2).joined(separator: " / ")
+    }
 }
 
 struct Note: Decodable {

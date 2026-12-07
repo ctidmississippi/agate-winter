@@ -140,11 +140,14 @@ private struct MenuBarGame: View {
                     }
                 }
             }
-            Text(row.right.uppercased())
-                .font(.head(11))
-                .foregroundStyle(live ? Theme.accent : Theme.muted)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 70, alignment: .trailing)
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(row.right.uppercased())
+                    .font(.head(11))
+                    .foregroundStyle(live ? Theme.accent : Theme.muted)
+                    .multilineTextAlignment(.trailing)
+                if let tv = row.tv { TVChip(name: tv) }
+            }
+            .frame(width: 84, alignment: .trailing)
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))

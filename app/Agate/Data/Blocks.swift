@@ -24,6 +24,8 @@ struct Row: Identifiable {
     var isFinal = false
     /// Two stacked lines (name and score) for team games; empty for everything else.
     var sides: [Side] = []
+    /// TV channel, for live and upcoming games.
+    var tv: String? = nil
 }
 
 struct Side {
@@ -211,24 +213,30 @@ enum BlockBuilder {
                 let left = "\(rankedName(away, league)) \(score(away)), \(rankedName(home, league)) \(score(home))"
                 let right = status?.type?.shortDetail ?? status?.type?.detail ?? "Live"
                 let close = isClose(league, Int(score(home)) ?? 0, Int(score(away)) ?? 0, period: status?.period)
-                live.append(Row(kind: .live, left: left, right: right, search: search,
-                                game: GameRef(league: league, date: day, eventID: event.id),
-                                start: Fmt.parse(comp.date ?? event.date), close: close,
-                                art: [art(away), art(home)],
-                                sides: [Side(name: rankedName(away, league), score: score(away)),
-                                        Side(name: rankedName(home, league), score: score(home))]))
+                var liveRow = Row(kind: .live, left: left, right: right, search: search,
+                                  game: GameRef(league: league, date: day, eventID: event.id),
+                                  start: Fmt.parse(comp.date ?? event.date), close: close,
+                                  art: [art(away), art(home)],
+                                  sides: [Side(name: rankedName(away, league), score: score(away)),
+                                          Side(name: rankedName(home, league), score: score(home))])
+                liveRow.tv = comp.tv
+                live.append(liveRow)
             default:
                 let joiner = (comp.neutralSite ?? false) ? "vs." : "at"
                 let left = "\(rankedName(away, league)) \(joiner) \(rankedName(home, league))"
                 let date = Fmt.parse(comp.date ?? event.date)
                 var right = Fmt.time(date)
+                var tv: String? = comp.tv
                 if typeName.contains("POSTPONED") || typeName.contains("CANCELED") || typeName.contains("DELAYED") {
                     right = status?.type?.description ?? right
-                } else if let net = comp.broadcasts?.first?.names?.first {
-                    right += " · \(net)"
+                    tv = nil
                 }
-                let group = [Row(kind: .line, left: left, right: right, search: search, start: date,
-                                 art: [art(away), art(home)])]
+                var next = Row(kind: .line, left: left, right: right, search: search, start: date,
+                               art: [art(away), art(home)],
+                               sides: [Side(name: rankedName(away, league), score: ""),
+                                       Side(name: rankedName(home, league), score: "")])
+                next.tv = tv
+                let group = [next]
                 upcoming.append((date ?? .distantFuture, group))
             }
         }
@@ -445,11 +453,10 @@ enum BlockBuilder {
     }
 }
 
-// MARK: - Extra game info (records, odds, network) shared by all feeds
+// MARK: - Extra game info (records, network) shared by all feeds
 
 struct GameExtras {
     var records: [String: String] = [:]   // lowercased nickname -> "7-2"
-    var odds: String?
     var network: String?
 }
 
@@ -463,13 +470,6 @@ enum Extras {
         return (recs.first { $0.type == "total" } ?? recs.first { $0.type == "ytd" })?.summary
     }
 
-    static func oddsLine(_ comp: Competition) -> String? {
-        guard let o = comp.odds?.first else { return nil }
-        var parts: [String] = []
-        if let d = o.details, !d.isEmpty { parts.append(d) }
-        if let ou = o.overUnder { parts.append("O/U " + (ou.rounded() == ou ? String(Int(ou)) : String(ou))) }
-        return parts.isEmpty ? nil : "Line: " + parts.joined(separator: " · ")
-    }
 
     /// Builds a lookup from an ESPN scoreboard so NHL/MLB rows (own feeds) can show the same info.
     static func map(_ events: [ESPNEvent]) -> [String: GameExtras] {
@@ -480,7 +480,7 @@ enum Extras {
             var x = GameExtras()
             x.records[a.lowercased()] = record(cs[0])
             x.records[b.lowercased()] = record(cs[1])
-            x.network = comp.broadcasts?.first?.names?.first
+            x.network = comp.tv
             out[key(a, b)] = x
         }
         return out

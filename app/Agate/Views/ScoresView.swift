@@ -165,13 +165,18 @@ struct ScoresView: View {
 
     /// Live games that are tight late in the game.
     private var closeRows: [Row] {
-        store.groups.flatMap { g in
-            g.blocks.flatMap { b in
-                b.rows.filter { $0.close }.map { r in
-                    Row(kind: .live, left: "\(b.title.leagueTag): \(r.left)", right: r.right, search: r.search, game: r.game, art: r.art)
+        var rows: [Row] = []
+        for g in store.groups {
+            for b in g.blocks {
+                for r in b.rows where r.close {
+                    var close = Row(kind: .live, left: "\(b.title.leagueTag): \(r.left)", right: r.right,
+                                    search: r.search, game: r.game, art: r.art)
+                    close.tv = r.tv
+                    rows.append(close)
                 }
             }
         }
+        return rows
     }
 
     /// Every game across leagues, by status then start time.
@@ -181,7 +186,8 @@ struct ScoresView: View {
             for b in g.blocks {
                 for r in b.rows where r.kind == .line || r.kind == .live {
                     guard let start = r.start else { continue }
-                    let row = Row(kind: r.kind, left: "\(b.title.leagueTag) · \(r.left)", right: r.right, search: r.search, game: r.game, start: start, art: r.art)
+                    var row = Row(kind: r.kind, left: "\(b.title.leagueTag) · \(r.left)", right: r.right, search: r.search, game: r.game, start: start, art: r.art)
+                    row.tv = r.kind == .live || (r.game == nil && !r.isFinal) ? r.tv : nil
                     if r.kind == .live { live.append((start, row)) }
                     else if r.game != nil || r.isFinal { done.append((start, row)) }
                     else { next.append((start, row)) }

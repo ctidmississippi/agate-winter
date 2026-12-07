@@ -132,7 +132,7 @@ struct TeamScheduleView: View {
                                   done: true))
             } else {
                 var right = Fmt.dayTime(date)
-                if let net = comp.broadcasts?.first?.names?.first { right += " · \(net)" }
+                if let net = comp.tv { right += " · \(net)" }
                 items.append(Item(date: date, row: Row(kind: .line, left: "\(prefix) \(oppName)", right: right), done: false))
             }
         }

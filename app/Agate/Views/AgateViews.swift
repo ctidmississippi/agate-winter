@@ -134,11 +134,16 @@ struct RowView: View {
                     .font(.line(14 * s, bold: favorite))
                     .foregroundStyle(favorite ? Theme.accent : Theme.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if !row.right.isEmpty {
-                    Text(row.right)
-                        .font(.line(12 * s, bold: row.kind == .live))
-                        .foregroundStyle(row.kind == .live ? Theme.accent : Theme.muted)
-                        .multilineTextAlignment(.trailing)
+                if !row.right.isEmpty || row.tv != nil {
+                    VStack(alignment: .trailing, spacing: 3) {
+                        if !row.right.isEmpty {
+                            Text(row.right)
+                                .font(.line(12 * s, bold: row.kind == .live))
+                                .foregroundStyle(row.kind == .live ? Theme.accent : Theme.muted)
+                                .multilineTextAlignment(.trailing)
+                        }
+                        if let tv = row.tv { TVChip(name: tv) }
+                    }
                 }
             }
             .padding(.vertical, 3.5)
@@ -150,6 +155,7 @@ extension RowView {
     /// A rounded game card: status on top, then a big logo, name and score for each team.
     var stacked: some View {
         let live = row.kind == .live
+        let pending = !live && row.sides.allSatisfy { $0.score.isEmpty }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 if live {
@@ -170,6 +176,7 @@ extension RowView {
                         .background(Capsule().fill(Theme.amber))
                 }
                 Spacer(minLength: 0)
+                if let tv = row.tv { TVChip(name: tv) }
                 if favorite {
                     Image(systemName: "star.fill")
                         .font(.system(size: 13))
@@ -178,7 +185,7 @@ extension RowView {
                 }
             }
             ForEach(Array(row.sides.enumerated()), id: \.offset) { i, side in
-                let lead = live || side.won
+                let lead = live || side.won || pending
                 HStack(spacing: 10) {
                     if showColors || showLogos { cardArt(i) }
                     Text(side.name)
@@ -192,10 +199,10 @@ extension RowView {
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.coral)
                     }
-                    Text(side.score)
+                    Text(side.score.isEmpty ? "–" : side.score)
                         .font(.head(32 * s, black: true))
                         .monospacedDigit()
-                        .foregroundStyle(lead ? Theme.ink : Theme.muted)
+                        .foregroundStyle(lead && !side.score.isEmpty ? Theme.ink : Theme.muted)
                         .frame(minWidth: 44 * s, alignment: .trailing)
                 }
             }
@@ -334,6 +341,27 @@ struct AgateTable: View {
         }
         guard let lo = values.min(), let hi = values.max(), hi > lo else { return nil }
         return (v - lo) / (hi - lo)
+    }
+}
+
+/// The channel a game is on.
+struct TVChip: View {
+    @Environment(\.textScale) private var s
+    let name: String
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "tv")
+                .font(.system(size: 9 * s, weight: .bold))
+            Text(name)
+                .font(.head(11 * s))
+                .lineLimit(1)
+        }
+        .foregroundStyle(Theme.ink2)
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Capsule().fill(Theme.shade))
+        .overlay(Capsule().stroke(Theme.cardLine, lineWidth: 0.5))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("On \(name)")
     }
 }
 

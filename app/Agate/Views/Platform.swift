@@ -51,7 +51,7 @@ extension View {
     /// Hides the iPhone navigation bar (these screens draw their own header). Nothing to hide on the Mac.
     @ViewBuilder func hideNavigationBar() -> some View {
         #if os(iOS)
-        self.hideNavigationBar()
+        self.toolbar(.hidden, for: .navigationBar)
         #else
         self
         #endif
