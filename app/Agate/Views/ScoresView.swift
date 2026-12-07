@@ -4,7 +4,8 @@ struct ScoresView: View {
     @Environment(\.textScale) private var s
     @StateObject private var store = ScoresStore()
     @State private var date = Date()
-    @State private var byTime = false
+    @AppStorage("scoreSort") private var sort = "league"   // league, time, watch
+    private var byTime: Bool { sort != "league" }
     @State private var showSettings = false
     @State private var showShare = false
     @StateObject private var radar = RadarStore()
@@ -135,10 +136,12 @@ struct ScoresView: View {
 
     private var filterRow: some View {
         HStack(spacing: 8) {
-            Button { byTime.toggle() } label: {
+            Button {
+                sort = sort == "league" ? "watch" : (sort == "watch" ? "time" : "league")
+            } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: byTime ? "clock" : "line.3.horizontal.decrease")
-                    Text(byTime ? "BY TIME" : "BY LEAGUE")
+                    Image(systemName: sort == "watch" ? "flame" : (sort == "time" ? "clock" : "line.3.horizontal.decrease"))
+                    Text(sort == "watch" ? "WATCH" : (sort == "time" ? "BY TIME" : "BY LEAGUE"))
                 }
                 .font(.head(14 * s))
                 .foregroundStyle(Color.white)
@@ -179,6 +182,34 @@ struct ScoresView: View {
         return rows
     }
 
+    /// Every game across leagues, most worth watching first; finished games last.
+    private var watchList: Block? {
+        var open: [Row] = []
+        var done: [Row] = []
+        for g in store.groups {
+            for b in g.blocks {
+                for r in b.rows where (r.kind == .line || r.kind == .live) && r.sides.count == 2 {
+                    var row = r
+                    row.right = "\(b.title.leagueTag) · \(r.right)"
+                    if r.kind == .live || r.sides.allSatisfy({ $0.score.isEmpty }) { open.append(row) } else { done.append(row) }
+                }
+            }
+        }
+        open.sort { (x: Row, y: Row) -> Bool in
+            if x.watch != y.watch { return x.watch > y.watch }
+            return (x.start ?? Date.distantFuture) < (y.start ?? Date.distantFuture)
+        }
+        done.sort { (x: Row, y: Row) -> Bool in x.watch > y.watch }
+        for i in open.indices { open[i].rank = i + 1 }
+        var rows: [Row] = []
+        if !open.isEmpty { rows.append(Row(kind: .sub, left: "Best to watch")); rows += open }
+        if !done.isEmpty {
+            rows.append(Row(kind: .sub, left: "Already over"))
+            rows += done.map { (r: Row) -> Row in var f = r; f.why = ""; return f }
+        }
+        return rows.isEmpty ? nil : Block(id: "watch", title: "Watch", rows: rows)
+    }
+
     /// Every game across leagues, by status then start time.
     private var slate: Block? {
         var live: [(Date, Row)] = [], next: [(Date, Row)] = [], done: [(Date, Row)] = []
@@ -202,7 +233,9 @@ struct ScoresView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if byTime {
+        if sort == "watch" {
+            if let ranked = watchList { BlockView(block: ranked, favorites: favorites) }
+        } else if byTime {
             if let slate { BlockView(block: slate, favorites: favorites) }
         } else {
             ForEach(store.groups) { group in

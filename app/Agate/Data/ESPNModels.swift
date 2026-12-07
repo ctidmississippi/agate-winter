@@ -153,6 +153,11 @@ struct Broadcast: Decodable {
 }
 
 extension Competition {
+    /// True when a national broadcast is listed.
+    var hasNationalTV: Bool {
+        (broadcasts ?? []).contains { ($0.market ?? "").lowercased() == "national" }
+    }
+
     /// The channel to watch: national broadcasts first, at most two names ("ESPN / ESPN+").
     var tv: String? {
         let all = broadcasts ?? []

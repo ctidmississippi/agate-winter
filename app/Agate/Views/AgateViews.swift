@@ -158,6 +158,13 @@ extension RowView {
         let pending = !live && row.sides.allSatisfy { $0.score.isEmpty }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
+                if let rank = row.rank {
+                    Text("\(rank)")
+                        .font(.head(13 * s, black: true))
+                        .foregroundStyle(Color.white)
+                        .frame(minWidth: 22, minHeight: 22)
+                        .background(Circle().fill(rank <= 3 ? Theme.coral : Theme.ink2))
+                }
                 if live {
                     Image(systemName: "circle.fill")
                         .font(.system(size: 7))
@@ -205,6 +212,11 @@ extension RowView {
                         .foregroundStyle(lead && !side.score.isEmpty ? Theme.ink : Theme.muted)
                         .frame(minWidth: 44 * s, alignment: .trailing)
                 }
+            }
+            if row.rank != nil, !row.why.isEmpty {
+                Text(row.why)
+                    .font(.line(13 * s, bold: true))
+                    .foregroundStyle(Theme.accent)
             }
         }
         .padding(14)

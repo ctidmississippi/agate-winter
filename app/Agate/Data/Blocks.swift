@@ -26,6 +26,11 @@ struct Row: Identifiable {
     var sides: [Side] = []
     /// TV channel, for live and upcoming games.
     var tv: String? = nil
+    /// Watchability, 0...100, and why (see Watch).
+    var watch: Double = 0
+    var why: String = ""
+    /// Position in the Watch list (1 = best), shown only there.
+    var rank: Int? = nil
 }
 
 struct Side {
@@ -161,6 +166,14 @@ enum BlockBuilder {
                      headline: "\(wn) beats \(ln), \(line)", league: league.title)
     }
 
+    /// How many of the two teams are in the top 25.
+    private static func rankedCount(_ a: Competitor, _ b: Competitor) -> Int {
+        [a, b].filter { (c: Competitor) -> Bool in
+            let r = c.curatedRank?.current ?? 0
+            return r > 0 && r <= 25
+        }.count
+    }
+
     private static func rankedName(_ c: Competitor, _ league: League) -> String {
         let base = c.team?.label(for: league) ?? c.athlete?.label ?? "?"
         var name = base
@@ -202,13 +215,15 @@ enum BlockBuilder {
                     if r.hasPrefix("—") || r.hasPrefix("-") { r = String(r.dropFirst()).trimmingCharacters(in: .whitespaces) }
                     if !r.isEmpty { st?.recap = r }
                 }
-                done.append(Row(kind: .line, left: left, right: right, search: search,
+                var finalRow = Row(kind: .line, left: left, right: right, search: search,
                                 game: GameRef(league: league, date: day, eventID: event.id, recap: st?.recap),
                                 start: Fmt.parse(comp.date ?? event.date),
                                 art: [art(first), art(second)],
                                 story: st,
                                 sides: [Side(name: rankedName(first, league), score: score(first), won: true),
-                                        Side(name: rankedName(second, league), score: score(second))]))
+                                        Side(name: rankedName(second, league), score: score(second))])
+                finalRow.watch = Watch.final(weight: st?.weight).score
+                done.append(finalRow)
             case "in":
                 let left = "\(rankedName(away, league)) \(score(away)), \(rankedName(home, league)) \(score(home))"
                 let right = status?.type?.shortDetail ?? status?.type?.detail ?? "Live"
@@ -220,6 +235,13 @@ enum BlockBuilder {
                                   sides: [Side(name: rankedName(away, league), score: score(away)),
                                           Side(name: rankedName(home, league), score: score(home))])
                 liveRow.tv = comp.tv
+                let pick = Watch.live(sport: league.sport, leagueID: league.id,
+                                      a: Int(score(away)) ?? 0, b: Int(score(home)) ?? 0,
+                                      period: status?.period ?? 0,
+                                      overtime: right.uppercased().contains("OT"),
+                                      ranked: rankedCount(away, home), tv: comp.tv, national: comp.hasNationalTV)
+                liveRow.watch = pick.score
+                liveRow.why = pick.why
                 live.append(liveRow)
             default:
                 let joiner = (comp.neutralSite ?? false) ? "vs." : "at"
@@ -236,6 +258,10 @@ enum BlockBuilder {
                                sides: [Side(name: rankedName(away, league), score: ""),
                                        Side(name: rankedName(home, league), score: "")])
                 next.tv = tv
+                let pick = Watch.upcoming(start: date, ranked: rankedCount(away, home),
+                                          tv: tv, national: tv != nil && comp.hasNationalTV)
+                next.watch = tv == nil && right != Fmt.time(date) ? 0 : pick.score
+                next.why = next.watch == 0 ? "" : pick.why
                 let group = [next]
                 upcoming.append((date ?? .distantFuture, group))
             }
@@ -417,7 +443,7 @@ enum BlockBuilder {
                         if desc.contains("Retire") { right = "ret." } else if desc.contains("Walkover") { right = "w/o" }
                         let sets = setScores(w, l)
                         let left = "\(tennisName(w)) def. \(tennisName(l))" + (sets.isEmpty ? "" : " \(sets)")
-                        done.append(Row(kind: .line, left: left, right: right, search: search, start: date, isFinal: true))
+                        var finalRow = Row(kind: .line, left: left, right: right, search: search, start: date, isFinal: true))
                     case "in":
                         let sets = setScores(p1, p2)
                         let left = "\(tennisName(p1)) vs. \(tennisName(p2))"
@@ -458,6 +484,7 @@ enum BlockBuilder {
 struct GameExtras {
     var records: [String: String] = [:]   // lowercased nickname -> "7-2"
     var network: String?
+    var national = false
 }
 
 enum Extras {
@@ -481,6 +508,7 @@ enum Extras {
             x.records[a.lowercased()] = record(cs[0])
             x.records[b.lowercased()] = record(cs[1])
             x.network = comp.tv
+            x.national = comp.hasNationalTV
             out[key(a, b)] = x
         }
         return out
