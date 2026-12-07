@@ -443,7 +443,7 @@ enum BlockBuilder {
                         if desc.contains("Retire") { right = "ret." } else if desc.contains("Walkover") { right = "w/o" }
                         let sets = setScores(w, l)
                         let left = "\(tennisName(w)) def. \(tennisName(l))" + (sets.isEmpty ? "" : " \(sets)")
-                        var finalRow = Row(kind: .line, left: left, right: right, search: search, start: date, isFinal: true))
+                        done.append(Row(kind: .line, left: left, right: right, search: search, start: date, isFinal: true))
                     case "in":
                         let sets = setScores(p1, p2)
                         let left = "\(tennisName(p1)) vs. \(tennisName(p2))"
