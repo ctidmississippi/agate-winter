@@ -61,7 +61,7 @@ final class ScoresStore: ObservableObject {
         if Calendar.current.isDateInToday(date) {
             saveCache()
             Alerts.process(groups: groups)
-            #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+            #if canImport(ActivityKit) && os(iOS)
             LiveGame.refresh(from: groups)
             #endif
         }

@@ -22,7 +22,7 @@ struct StandingsView: View {
                         ForEach(Catalog.withStandings) { Text($0.title).tag($0.id) }
                     }
                     .pickerStyle(.menu)
-                    .tint(Theme.accent)
+                    .coralPill()
                     Spacer()
                     if loading { ProgressView().controlSize(.small) }
                 }
@@ -42,7 +42,7 @@ struct StandingsView: View {
             }
             .refreshable { await load() }
             .task(id: leagueID) { await load() }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
         }
     }
 

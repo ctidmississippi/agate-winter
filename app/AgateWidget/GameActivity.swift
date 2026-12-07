@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+#if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 
 /// Copy of the attributes type in Agate/Data/GameActivity.swift. Keep the two identical.

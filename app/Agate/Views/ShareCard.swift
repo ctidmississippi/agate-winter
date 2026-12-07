@@ -11,7 +11,7 @@ struct ShareCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("The Agate Page")
+            Text("SCOREBOARD")
                 .font(.nameplate(36))
                 .foregroundStyle(Theme.Light.ink)
                 .frame(maxWidth: .infinity)
@@ -57,7 +57,6 @@ struct ShareCard: View {
             Rectangle().fill(Theme.Light.ink).frame(height: 1).padding(.top, 8)
             Text("Every final, every standing, every line.")
                 .font(.sans(10))
-                .italic()
                 .foregroundStyle(Theme.Light.muted)
                 .frame(maxWidth: .infinity)
         }

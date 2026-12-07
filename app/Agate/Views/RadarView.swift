@@ -46,7 +46,7 @@ struct RadarView: View {
                     ForEach(sports, id: \.self) { Text($0).tag($0) }
                 }
                 .pickerStyle(.menu)
-                .tint(Theme.accent)
+                .coralPill()
                 Spacer()
                 Toggle("Big only", isOn: $bigOnly)
                     .font(.sans(12 * s, bold: true))
@@ -96,7 +96,7 @@ struct RadarView: View {
                             Text(([e.sport, e.timeLabel ?? ""]).filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.sans(11 * s)).foregroundStyle(Theme.muted)
                             Spacer(minLength: 0)
-#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+#if canImport(ActivityKit) && os(iOS)
                             if let m = e.startMoment, m > Date(), m.timeIntervalSinceNow < 8 * 3600 {
                                 Button {
                                     Haptics.tap()
@@ -136,8 +136,7 @@ struct RadarView: View {
                     }
                 }
             }
-            .padding(.vertical, 8)
-            .overlay(alignment: .bottom) { Rule(height: 2, color: Theme.ink) }
+            .cardStyle()
         }
     }
 
@@ -176,8 +175,8 @@ struct RadarView: View {
                             .tracking(0.8)
                             .padding(.horizontal, 4)
                             .padding(.vertical, 1)
-                            .overlay(Rectangle().stroke(Theme.accent, lineWidth: 0.5))
-                            .foregroundStyle(Theme.accent)
+                            .background(Capsule().fill(Theme.coral))
+                            .foregroundStyle(Color.white)
                     }
                 }
                 Text(([e.sport] + [e.place ?? ""]).filter { !$0.isEmpty }.joined(separator: " · ") + "  ·  " + e.whenLabel)
@@ -196,10 +195,10 @@ struct RadarView: View {
                     }
                 } else if past {
                     Text("Result not compiled yet. Ask for a refresh.")
-                        .font(.sans(11 * s)).italic().foregroundStyle(Theme.muted)
+                        .font(.sans(11 * s)).foregroundStyle(Theme.muted)
                 }
                 if let n = e.note, !n.isEmpty {
-                    Text(n).font(.sans(11 * s)).italic().foregroundStyle(Theme.muted)
+                    Text(n).font(.sans(11 * s)).foregroundStyle(Theme.muted)
                 }
             }
             .padding(.leading, e.big ? 8 : 0)
@@ -222,8 +221,7 @@ struct RadarView: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.vertical, 5)
-        .overlay(alignment: .bottom) { Rule(height: 0.5, color: Theme.rule) }
+        .cardStyle(padding: 12)
     }
 }
 

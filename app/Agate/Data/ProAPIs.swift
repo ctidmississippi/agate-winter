@@ -95,17 +95,28 @@ enum NHLClient {
             case "LIVE", "CRIT":
                 let per = ptype == "OT" ? "OT" : (ptype == "SO" ? "SO" : "P\(pnum)")
                 let time = (g.clock?.inIntermission ?? false) ? "Int." : (g.clock?.timeRemaining ?? "")
-                live.append(Row(kind: .live, left: "\(al) \(away.score ?? 0), \(hl) \(home.score ?? 0)",
-                                right: "\(per) \(time)".trimmingCharacters(in: .whitespaces), search: search,
-                                game: GameRef(league: league, date: date, eventID: nil, names: [an, hn]),
-                                start: Fmt.parse(g.startTimeUTC),
-                                close: abs((away.score ?? 0) - (home.score ?? 0)) <= 1 && pnum >= 3))
+                var hockey = Row(kind: .live, left: "\(al) \(away.score ?? 0), \(hl) \(home.score ?? 0)",
+                                 right: "\(per) \(time)".trimmingCharacters(in: .whitespaces), search: search,
+                                 game: GameRef(league: league, date: date, eventID: nil, names: [an, hn]),
+                                 start: Fmt.parse(g.startTimeUTC),
+                                 close: abs((away.score ?? 0) - (home.score ?? 0)) <= 1 && pnum >= 3)
+                hockey.tv = ex?.network
+                let pick = Watch.live(sport: "hockey", leagueID: league.id, a: away.score ?? 0, b: home.score ?? 0,
+                                      period: pnum, overtime: ptype != "REG", tv: ex?.network, national: ex?.national ?? false)
+                hockey.watch = pick.score
+                hockey.why = pick.why
+                live.append(hockey)
                 if let note = scorers(g) { live.append(Row(kind: .note, left: note)) }
             default:
                 let d = Fmt.parse(g.startTimeUTC)
                 var right = Fmt.time(d)
-                if let net = ex?.network { right += " · \(net)" }
-                var group = [Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d)]
+                var next = Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d,
+                               sides: [Side(name: al, score: ""), Side(name: hl, score: "")])
+                next.tv = ex?.network
+                let pick = Watch.upcoming(start: d, tv: ex?.network, national: ex?.national ?? false)
+                next.watch = pick.score
+                next.why = pick.why
+                let group = [next]
                 upcoming.append((d ?? .distantFuture, group))
             }
         }
@@ -229,17 +240,30 @@ enum MLBClient {
             case "Live":
                 let inning = g.linescore?.currentInningOrdinal ?? ""
                 let half = g.linescore?.inningState ?? ""
-                live.append(Row(kind: .live, left: "\(al) \(away.score ?? 0), \(hl) \(home.score ?? 0)",
-                                right: "\(half) \(inning)".trimmingCharacters(in: .whitespaces), search: search,
-                                game: GameRef(league: league, date: date, eventID: nil, names: [an, hn]),
-                                start: Fmt.parse(g.gameDate),
-                                close: abs((away.score ?? 0) - (home.score ?? 0)) <= 1 && (g.linescore?.currentInning ?? 0) >= 7))
+                var baseball = Row(kind: .live, left: "\(al) \(away.score ?? 0), \(hl) \(home.score ?? 0)",
+                                   right: "\(half) \(inning)".trimmingCharacters(in: .whitespaces), search: search,
+                                   game: GameRef(league: league, date: date, eventID: nil, names: [an, hn]),
+                                   start: Fmt.parse(g.gameDate),
+                                   close: abs((away.score ?? 0) - (home.score ?? 0)) <= 1 && (g.linescore?.currentInning ?? 0) >= 7)
+                baseball.tv = ex?.network
+                let n = g.linescore?.currentInning ?? 0
+                let pick = Watch.live(sport: "baseball", leagueID: league.id, a: away.score ?? 0, b: home.score ?? 0,
+                                      period: n, overtime: n > (g.linescore?.scheduledInnings ?? 9),
+                                      tv: ex?.network, national: ex?.national ?? false)
+                baseball.watch = pick.score
+                baseball.why = pick.why
+                live.append(baseball)
             default:
                 let d = Fmt.parse(g.gameDate)
                 var right = Fmt.time(d)
                 if let ds = g.status?.detailedState, ds != "Scheduled", ds != "Pre-Game", ds != "Warmup" { right = ds }
-                if let net = ex?.network { right += " · \(net)" }
-                var group = [Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d)]
+                var next = Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d,
+                               sides: [Side(name: al, score: ""), Side(name: hl, score: "")])
+                next.tv = ex?.network
+                let pick = Watch.upcoming(start: d, tv: ex?.network, national: ex?.national ?? false)
+                next.watch = pick.score
+                next.why = pick.why
+                let group = [next]
                 upcoming.append((d ?? .distantFuture, group))
             }
         }
