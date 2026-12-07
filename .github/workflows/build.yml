@@ -1,7 +1,7 @@
 name: Build app
 on:
   push:
-    paths: ["app/**", ".github/workflows/build.yml"]
+    paths: ["app/**", "monster/**", ".github/workflows/build.yml"]
   workflow_dispatch:
 jobs:
   build:
@@ -17,4 +17,46 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
           grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#*Agate/}"; done
+          grep -q "BUILD SUCCEEDED" build.log
+  mac:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the Mac (native)
+        run: |
+          xcodebuild -project Agate.xcodeproj -scheme Agate \
+            -destination 'generic/platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#*Agate/}"; done
+          grep -q "BUILD SUCCEEDED" build.log
+  monster:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: monster
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Monster for the iOS simulator
+        run: |
+          xcodebuild -project Monster.xcodeproj -scheme Monster \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#*Monster/}"; done
+          grep -q "BUILD SUCCEEDED" build.log
+  monster-catalyst:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: monster
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Monster for the Mac (Catalyst)
+        run: |
+          xcodebuild -project Monster.xcodeproj -scheme Monster \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || true
+          grep -E "error:" build.log | sort -u | head -40 | while IFS= read -r l; do echo "::error::${l#*Monster/}"; done
           grep -q "BUILD SUCCEEDED" build.log
