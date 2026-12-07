@@ -33,7 +33,7 @@ struct SeasonListView: View {
                         ForEach(store.sections, id: \.title) { Text($0.title).tag($0.title) }
                     }
                     .pickerStyle(.menu)
-                    .tint(Theme.accent)
+                    .coralPill()
                     Spacer()
                     if store.loading { ProgressView().controlSize(.small) }
                 }
@@ -71,7 +71,7 @@ struct SeasonListView: View {
                 await store.load(urlString: url, resource: resource)
                 await radar.load(urlString: url.isEmpty ? "" : url.replacingOccurrences(of: "\(resource).json", with: "events.json"))
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
         }
     }
 
@@ -117,8 +117,7 @@ struct SeasonListView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.vertical, 8)
-            .overlay(alignment: .bottom) { Rule(height: 0.5, color: Theme.rule) }
+            .cardStyle()
         }
     }
 }

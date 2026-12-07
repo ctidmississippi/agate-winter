@@ -227,7 +227,7 @@ enum BlockBuilder {
                 } else if let net = comp.broadcasts?.first?.names?.first {
                     right += " · \(net)"
                 }
-                var group = [Row(kind: .line, left: left, right: right, search: search, start: date,
+                let group = [Row(kind: .line, left: left, right: right, search: search, start: date,
                                  art: [art(away), art(home)])]
                 upcoming.append((date ?? .distantFuture, group))
             }

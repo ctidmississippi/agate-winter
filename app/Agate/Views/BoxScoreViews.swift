@@ -87,7 +87,7 @@ struct TeamScheduleView: View {
                 }
                 StatusLine(text: "Via ESPN")
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
             .overlay(alignment: .topTrailing) {
                 Button("Done") { dismiss() }
                     .font(.sans(13 * s, bold: true))

@@ -24,17 +24,9 @@ struct ScoresView: View {
     var body: some View {
         NavigationStack {
             PageScroll {
-                Masthead()
-                Rule(height: 1)
-                dateline
-                DoubleRule()
-                dateBar
-                Picker("View", selection: $byTime) {
-                    Text("By league").tag(false)
-                    Text("By time").tag(true)
-                }
-                .pickerStyle(.segmented)
-                .padding(.bottom, 6)
+                header
+                dayStrip
+                filterRow
                 if !byTime && isToday {
                     TodayBrief(groups: store.groups, events: radar.events, favorites: favorites)
                 }
@@ -51,6 +43,13 @@ struct ScoresView: View {
                 }
             )
             .refreshable { await store.load(date: date, leagues: enabledLeagues) }
+            .onReceive(NotificationCenter.default.publisher(for: .scoreboardRefresh)) { _ in
+                Task { await store.load(date: date, leagues: enabledLeagues) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .scoreboardDay)) { note in
+                guard let n = note.object as? Int else { return }
+                if n == 0 { date = Date() } else { shift(n) }
+            }
             .task(id: loadKey) {
                 if isToday { store.loadSaved() }
                 await store.load(date: date, leagues: enabledLeagues)
@@ -67,44 +66,101 @@ struct ScoresView: View {
                 let t = winterURL.trimmingCharacters(in: .whitespacesAndNewlines)
                 await radar.load(urlString: t.isEmpty ? "" : t.replacingOccurrences(of: "winter.json", with: "events.json"))
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
             .sheet(isPresented: $showSettings) { SettingsView() }
             .sheet(isPresented: $showShare) { DayShareSheet(date: date, groups: store.groups) }
         }
     }
 
-    private var dateline: some View {
+    private var header: some View {
         HStack {
-            Text("\(Fmt.weekdayName(date).capitalized) Edition")
-                .font(.sans(11.5 * s, bold: true))
+            circleButton("square.and.arrow.up", label: "Share the day") { showShare = true }
             Spacer()
-            Text(Fmt.longDay(date).components(separatedBy: " · ").last ?? "")
-                .font(.sans(11.5 * s))
+            Text("SCOREBOARD")
+                .font(.nameplate(32 * s))
+                .tracking(1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(Theme.accent)
+                .shadow(color: Theme.gold, radius: 0, x: 1.5, y: 1.5)
+            Spacer()
+            circleButton("gearshape", label: "Settings") { showSettings = true }
         }
-        .foregroundStyle(Theme.ink)
-        .padding(.vertical, 6)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .overlay(alignment: .top) { Rule(height: 3, color: Theme.coral).padding(.horizontal, -16).offset(y: -6) }
     }
 
-    private var dateBar: some View {
-        HStack(spacing: 14) {
-            Button { shift(-1) } label: { Image(systemName: "chevron.left") }
-            Button { shift(1) } label: { Image(systemName: "chevron.right") }
-            if !isToday {
-                Button("Today") { date = Date() }
-                    .font(.sans(12 * s, bold: true))
+    private func circleButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(Theme.card))
+                .overlay(Circle().stroke(Theme.cardLine, lineWidth: 1))
+        }
+        .accessibilityLabel(label)
+    }
+
+    /// Seven days around the selected one; the selected day is a coral pill.
+    private var dayStrip: some View {
+        let days = (-3...3).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: date) }
+        return HStack(spacing: 0) {
+            ForEach(days, id: \.self) { d in
+                let on = Calendar.current.isDate(d, inSameDayAs: date)
+                Button { date = d } label: {
+                    VStack(spacing: 1) {
+                        Text(Self.dow.string(from: d).uppercased())
+                        Text(Self.mon.string(from: d).uppercased())
+                    }
+                    .font(.head(13 * s))
+                    .foregroundStyle(on ? Color.white : Theme.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(on ? Theme.coral : Color.clear))
+                }
+                .buttonStyle(.plain)
             }
+        }
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 20).fill(Color.black.opacity(0.35)))
+        .animation(.snappy(duration: 0.2), value: date)
+        .sensoryFeedback(.selection, trigger: date)
+        .padding(.bottom, 10)
+    }
+
+    private static let dow: DateFormatter = { let f = DateFormatter(); f.dateFormat = "EEE"; return f }()
+    private static let mon: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MMM d"; return f }()
+
+    private var filterRow: some View {
+        HStack(spacing: 8) {
+            Button { byTime.toggle() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: byTime ? "clock" : "line.3.horizontal.decrease")
+                    Text(byTime ? "BY TIME" : "BY LEAGUE")
+                }
+                .font(.head(14 * s))
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .background(Capsule().fill(Theme.coral))
+            }
+            .buttonStyle(.plain)
             Spacer()
             if store.isLoading { ProgressView().controlSize(.small) }
-            Button { showShare = true } label: { Image(systemName: "square.and.arrow.up") }
-                .accessibilityLabel("Share the day")
-            Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                .accessibilityLabel("Settings")
             DatePicker("", selection: $date, displayedComponents: .date)
                 .labelsHidden()
+                .colorScheme(.dark)
+            Button { date = Date() } label: {
+                Text("TODAY")
+                    .font(.head(14 * s))
+                    .foregroundStyle(Color.white)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(Capsule().fill(Theme.amber))
+            }
+            .buttonStyle(.plain)
         }
-        .tint(Theme.accent)
-        .foregroundStyle(Theme.accent)
-        .padding(.vertical, 8)
+        .padding(.bottom, 10)
     }
 
     /// Live games that are tight late in the game.
@@ -150,8 +206,13 @@ struct ScoresView: View {
                 }
             }
         }
+        if store.groups.isEmpty && store.isLoading {
+            ForEach(0..<4, id: \.self) { _ in SkeletonCard() }
+        }
         if store.groups.isEmpty && !store.isLoading {
-            StatusLine(text: "No games found for this date.")
+            EmptyState(icon: "sportscourt",
+                       title: "No games",
+                       message: "Nothing on the schedule for this day. Try another date, or tap Today.")
         }
         if store.offline || store.showingSaved {
             StatusLine(text: store.offline

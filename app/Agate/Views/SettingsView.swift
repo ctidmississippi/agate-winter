@@ -5,7 +5,7 @@ struct SettingsView: View {
     @AppStorage("disabledLeagues") private var disabledRaw = ""
     @AppStorage("textScale") private var textScale = 1.0
     @AppStorage("winterURL") private var winterURL = ""
-    @AppStorage("appearance") private var appearance = "system"
+    @AppStorage("appearance") private var appearance = "dark"
     @AppStorage("summerURL") private var summerURL = ""
     @AppStorage("showTeamColors") private var showTeamColors = true
     @AppStorage("showLogos") private var showLogos = true
@@ -19,9 +19,8 @@ struct SettingsView: View {
             Form {
                 Section {
                     TextField("https://… (optional)", text: $winterURL)
-                        .textInputAutocapitalization(.never)
+                        .urlFieldStyle()
                         .autocorrectionDisabled()
-                        .keyboardType(.URL)
                 } header: {
                     Text("Winter data URL")
                 } footer: {
@@ -30,9 +29,8 @@ struct SettingsView: View {
 
                 Section {
                     TextField("https://… (optional)", text: $summerURL)
-                        .textInputAutocapitalization(.never)
+                        .urlFieldStyle()
                         .autocorrectionDisabled()
-                        .keyboardType(.URL)
                 } header: {
                     Text("Summer data URL")
                 } footer: {
@@ -112,6 +110,9 @@ struct SettingsView: View {
             }
             .tint(Theme.accent)
             .navigationTitle("Settings")
+            .scrollContentBackground(.hidden)
+            .background(Theme.paper)
+            .tint(Theme.coral)
         }
     }
 

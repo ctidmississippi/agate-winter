@@ -33,7 +33,7 @@ struct PollsView: View {
             }
             .refreshable { await load() }
             .task(id: leagueID) { await load() }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
         }
     }
 

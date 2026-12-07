@@ -105,7 +105,7 @@ enum NHLClient {
                 let d = Fmt.parse(g.startTimeUTC)
                 var right = Fmt.time(d)
                 if let net = ex?.network { right += " · \(net)" }
-                var group = [Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d)]
+                let group = [Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d)]
                 upcoming.append((d ?? .distantFuture, group))
             }
         }
@@ -239,7 +239,7 @@ enum MLBClient {
                 var right = Fmt.time(d)
                 if let ds = g.status?.detailedState, ds != "Scheduled", ds != "Pre-Game", ds != "Warmup" { right = ds }
                 if let net = ex?.network { right += " · \(net)" }
-                var group = [Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d)]
+                let group = [Row(kind: .line, left: "\(al) at \(hl)", right: right, search: search, start: d)]
                 upcoming.append((d ?? .distantFuture, group))
             }
         }

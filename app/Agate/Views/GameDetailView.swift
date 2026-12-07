@@ -12,7 +12,7 @@ struct GameDetailView: View {
     @State private var showFull = false
     @State private var showPlays = false
     @State private var allPlays = false
-    @State private var shareUI: UIImage?
+    @State private var shareUI: PlatformImage?
     @State private var showActivity = false
     @State private var scheduleTeam: TeamLink?
 
@@ -106,7 +106,7 @@ struct GameDetailView: View {
                     StatusLine(text: failed ? "Couldn't load this game. Close and try again." : "No detail available for this game.")
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 16) {
                     #if canImport(ActivityKit)

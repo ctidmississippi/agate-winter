@@ -22,83 +22,127 @@ struct TodayBrief: View {
     /// Games still to be played today, soonest first.
     private var slate: [Row] {
         let now = Date()
-        return groups.flatMap { $0.blocks.flatMap { $0.rows } }
-            .filter { $0.kind == .line && $0.story == nil && !$0.isFinal && ($0.start ?? .distantPast) > now && !$0.sides.isEmpty }
-            .sorted { ($0.start ?? .distantFuture) < ($1.start ?? .distantFuture) }
+        let all: [Row] = groups.flatMap { (g: GroupSection) -> [Row] in
+            g.blocks.flatMap { (b: Block) -> [Row] in b.rows }
+        }
+        var open: [Row] = []
+        for r in all {
+            guard r.kind == .line else { continue }
+            guard r.story == nil else { continue }
+            guard !r.isFinal else { continue }
+            guard !r.sides.isEmpty else { continue }
+            let start: Date = r.start ?? Date.distantPast
+            guard start > now else { continue }
+            open.append(r)
+        }
+        return open.sorted { (x: Row, y: Row) -> Bool in
+            let dx: Date = x.start ?? Date.distantFuture
+            let dy: Date = y.start ?? Date.distantFuture
+            return dx < dy
+        }
+    }
+
+    /// Today's-interest filter for calendar events, big ones first.
+    private func visible(_ list: [RadarEvent]) -> [RadarEvent] {
+        let kept: [RadarEvent] = list.filter { (e: RadarEvent) -> Bool in
+            SportInterest.level(e.sport, raw: interestRaw) != "off"
+        }
+        return kept.sorted { (x: RadarEvent, y: RadarEvent) -> Bool in
+            let ax: Int = x.big ? 0 : 1
+            let ay: Int = y.big ? 0 : 1
+            return ax < ay
+        }
     }
 
     private var tomorrowRows: [Row] {
         let cal = Calendar.current
         guard let t = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: Date())) else { return [] }
-        return events
-            .filter { $0.startDate == t && SportInterest.level($0.sport, raw: interestRaw) != "off" }
-            .sorted { ($0.big ? 0 : 1) < ($1.big ? 0 : 1) }
-            .prefix(3)
-            .map { e in Row(kind: .line, left: (e.big ? "★ " : "") + e.title, right: e.timeLabel ?? e.sport) }
+        let onDay: [RadarEvent] = events.filter { (e: RadarEvent) -> Bool in e.startDate == t }
+        var rows: [Row] = []
+        for e in visible(onDay).prefix(3) {
+            let star: String = e.big ? "★ " : ""
+            let right: String = e.timeLabel ?? e.sport
+            rows.append(Row(kind: .line, left: star + e.title, right: right))
+        }
+        return rows
     }
 
     private var eventRows: [Row] {
         let today = Calendar.current.startOfDay(for: Date())
-        return events
-            .filter { $0.startDate <= today && $0.endDate >= today && SportInterest.level($0.sport, raw: interestRaw) != "off" }
-            .sorted { ($0.big ? 0 : 1) < ($1.big ? 0 : 1) }
-            .prefix(4)
-            .map { e in
-                let place = (e.place ?? "").isEmpty ? "" : " · " + e.place!
-                return Row(kind: .line, left: (e.big ? "★ " : "") + e.title + place, right: e.whenLabel)
-            }
+        let now: [RadarEvent] = events.filter { (e: RadarEvent) -> Bool in
+            e.startDate <= today && e.endDate >= today
+        }
+        var rows: [Row] = []
+        for e in visible(now).prefix(4) {
+            let star: String = e.big ? "★ " : ""
+            let placeText: String = e.place ?? ""
+            let place: String = placeText.isEmpty ? "" : " · " + placeText
+            let left: String = star + e.title + place
+            rows.append(Row(kind: .line, left: left, right: e.whenLabel))
+        }
+        return rows
     }
 
     private var topResults: [Row] {
-        groups.flatMap { $0.blocks.flatMap { $0.rows.filter { $0.story != nil } } }
-            .sorted { ($0.story?.weight ?? 0) > ($1.story?.weight ?? 0) }
-            .prefix(nightcap ? 5 : 3)
-            .map { $0 }
+        var stories: [Row] = []
+        for g in groups {
+            for b in g.blocks {
+                for r in b.rows where r.story != nil { stories.append(r) }
+            }
+        }
+        stories.sort { (x: Row, y: Row) -> Bool in
+            let wx: Double = Double(x.story?.weight ?? 0)
+            let wy: Double = Double(y.story?.weight ?? 0)
+            return wx > wy
+        }
+        return Array(stories.prefix(nightcap ? 5 : 3))
     }
 
     var body: some View {
         let ev = eventRows, res = topResults, sl = Array(slate.prefix(5)), tm = tomorrowRows
         if !ev.isEmpty || !res.isEmpty || !sl.isEmpty || !tm.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    Haptics.tick()
-                    mode = nightcap ? "morning" : "night"
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(nightcap ? "THE NIGHTCAP" : "THE MORNING WIRE")
-                            .font(.sans(10 * s, bold: true)).tracking(1.4).foregroundStyle(Theme.accent)
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 9 * s)).foregroundStyle(Theme.muted)
-                        Spacer()
-                    }
-                    .padding(.top, 8)
-                }
-                .buttonStyle(.plain)
+                editionButton
                 if nightcap {
-                    if !res.isEmpty {
-                        BlockView(block: Block(id: "brief-results", title: "Worth knowing", rows: res), favorites: favorites)
-                    }
-                    if !sl.isEmpty {
-                        BlockView(block: Block(id: "brief-slate", title: "Still to come tonight", rows: Array(sl.prefix(3))), favorites: favorites)
-                    }
-                    if !ev.isEmpty {
-                        BlockView(block: Block(id: "brief-events", title: "On today", rows: ev), favorites: favorites)
-                    }
-                    if !tm.isEmpty {
-                        BlockView(block: Block(id: "brief-tomorrow", title: "Tomorrow", rows: tm), favorites: favorites)
-                    }
+                    nightcapBlocks(ev: ev, res: res, sl: sl, tm: tm)
                 } else {
-                    if !ev.isEmpty {
-                        BlockView(block: Block(id: "brief-events", title: "Don't miss today", rows: ev), favorites: favorites)
-                    }
-                    if !sl.isEmpty {
-                        BlockView(block: Block(id: "brief-slate", title: "Next up on the slate", rows: sl), favorites: favorites)
-                    }
-                    if !res.isEmpty {
-                        BlockView(block: Block(id: "brief-results", title: "Top results so far", rows: res), favorites: favorites)
-                    }
+                    morningBlocks(ev: ev, res: res, sl: sl)
                 }
             }
         }
+    }
+
+    private var editionButton: some View {
+        Button {
+            Haptics.tick()
+            mode = nightcap ? "morning" : "night"
+        } label: {
+            HStack(spacing: 6) {
+                Text(nightcap ? "THE NIGHTCAP" : "THE MORNING WIRE")
+                    .font(.sans(10 * s, bold: true)).tracking(1.4).foregroundStyle(Theme.accent)
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 9 * s)).foregroundStyle(Theme.muted)
+                Spacer()
+            }
+            .padding(.top, 8)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func briefBlock(_ id: String, _ title: String, _ rows: [Row]) -> some View {
+        BlockView(block: Block(id: id, title: title, rows: rows), favorites: favorites)
+    }
+
+    @ViewBuilder private func nightcapBlocks(ev: [Row], res: [Row], sl: [Row], tm: [Row]) -> some View {
+        if !res.isEmpty { briefBlock("brief-results", "Worth knowing", res) }
+        if !sl.isEmpty { briefBlock("brief-slate", "Still to come tonight", Array(sl.prefix(3))) }
+        if !ev.isEmpty { briefBlock("brief-events", "On today", ev) }
+        if !tm.isEmpty { briefBlock("brief-tomorrow", "Tomorrow", tm) }
+    }
+
+    @ViewBuilder private func morningBlocks(ev: [Row], res: [Row], sl: [Row]) -> some View {
+        if !ev.isEmpty { briefBlock("brief-events", "Don't miss today", ev) }
+        if !sl.isEmpty { briefBlock("brief-slate", "Next up on the slate", sl) }
+        if !res.isEmpty { briefBlock("brief-results", "Top results so far", res) }
     }
 }

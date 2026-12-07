@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(ActivityKit)
+#if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 
 /// Shared by the app and the widget extension (tick both targets for this file).
@@ -79,5 +79,18 @@ enum LiveCountdown {
         _ = try? Activity.request(attributes: AgateCountdownAttributes(title: title, detail: detail, start: start),
                                   content: .init(state: state, staleDate: start.addingTimeInterval(3600)))
     }
+}
+#else
+/// Live Activities are iPhone only; these keep the callers compiling on the Mac.
+@MainActor
+enum LiveGame {
+    static func start(key: String, title: String, league: String, day: String, score: String, detail: String) {}
+    static func update(score: String, detail: String, finished: Bool) {}
+    static func refresh(from groups: [GroupSection]) {}
+}
+
+@MainActor
+enum LiveCountdown {
+    static func start(title: String, detail: String, at start: Date) {}
 }
 #endif
