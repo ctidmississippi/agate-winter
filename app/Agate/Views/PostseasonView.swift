@@ -58,7 +58,7 @@ struct PostseasonView: View {
             }
             .refreshable { await load() }
             .task(id: "\(mode)|\(leagueID)") { await load() }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
         }
     }
 

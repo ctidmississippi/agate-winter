@@ -28,7 +28,7 @@ struct DaySlateCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("The Agate Page")
+            Text("SCOREBOARD")
                 .font(.nameplate(36))
                 .foregroundStyle(Theme.Light.ink)
                 .frame(maxWidth: .infinity)
@@ -100,7 +100,7 @@ struct FrontPageCard: View {
         let ots = all.filter { $0.kind == "overtime" }.count
 
         VStack(alignment: .leading, spacing: 6) {
-            Text("The Agate")
+            Text("SCOREBOARD")
                 .font(.nameplate(44))
                 .foregroundStyle(Theme.Light.ink)
                 .frame(maxWidth: .infinity)
@@ -166,7 +166,7 @@ struct DayShareSheet: View {
     @State private var mode = 0
     @State private var preset = SharePreset.card
     @State private var hideScores = false
-    @State private var shareUI: UIImage?
+    @State private var shareUI: PlatformImage?
     @State private var showActivity = false
 
     var body: some View {

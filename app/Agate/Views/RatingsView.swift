@@ -57,7 +57,7 @@ final class RatingsStore: ObservableObject {
         loaded = !result.isEmpty
     }
 
-    private static func num(_ s: String) -> String { s.filter(\.isNumber) }
+    nonisolated private static func num(_ s: String) -> String { s.filter(\.isNumber) }
 
     private static func footballSeason() -> Int {
         let c = Calendar.current.dateComponents([.year, .month], from: Date())
@@ -87,7 +87,7 @@ final class RatingsStore: ObservableObject {
         }
         let top = rows.sorted { $0.0 < $1.0 }.prefix(50).map { $0.1 }
         guard !top.isEmpty else { return nil }
-        return TableData(caption: caption, headers: headers, rows: Array(top))
+        return TableData(caption: caption, headers: headers, rows: Array(top), heat: Array(2..<min(headers.count, 6)))
     }
 }
 

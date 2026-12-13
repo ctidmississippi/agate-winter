@@ -1,6 +1,6 @@
 import WidgetKit
 import SwiftUI
-#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+#if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 #endif
 
@@ -97,9 +97,9 @@ private func wdyn(_ light: UInt32, _ dark: UInt32) -> Color {
     }
     return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
 }
-private let widgetPaper = wdyn(0xf1efea, 0x161513)
-private let widgetInk = wdyn(0x161616, 0xeeebe4)
-private let widgetAccent = wdyn(0x8b1a1a, 0xe0746b)
+private let widgetPaper = wdyn(0xf4eddc, 0x25262a)
+private let widgetInk = wdyn(0x1b1b1e, 0xf6efdf)
+private let widgetAccent = wdyn(0xb3202f, 0xef4b53)
 
 struct AgateWidgetView: View {
     let entry: Entry
@@ -137,11 +137,11 @@ struct AgateWidgetView: View {
     private var home: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Don't Miss")
-                .font(.system(size: 15, weight: .black, design: .serif))
+                .font(.system(size: 15, weight: .black, design: .default))
             Rectangle().frame(height: 1)
             if entry.events.isEmpty {
                 Text("Nothing big on the radar.")
-                    .font(.system(size: 11, design: .serif)).italic().padding(.top, 4)
+                    .font(.system(size: 11, design: .default)).padding(.top, 4)
             }
             ForEach(entry.events.prefix(family == .systemSmall ? 3 : 5)) { e in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -151,7 +151,7 @@ struct AgateWidgetView: View {
                         .frame(width: family == .systemSmall ? 0 : 62, alignment: .leading)
                         .opacity(family == .systemSmall ? 0 : 1)
                     Text(e.title)
-                        .font(.system(size: 12, weight: e.big ? .bold : .regular, design: .serif))
+                        .font(.system(size: 12, weight: e.big ? .bold : .regular, design: .default))
                         .lineLimit(1)
                 }
             }
@@ -175,7 +175,7 @@ struct AgateWidget: Widget {
 
 // MARK: - Live Activity (lock screen and Dynamic Island)
 
-#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+#if canImport(ActivityKit) && os(iOS)
 /// agate://game/<id>?league=<id>&day=yyyyMMdd. The app opens the box score for that game.
 private func gameURL(_ a: AgateGameAttributes) -> URL? {
     URL(string: "agate://game/\(a.key)?league=\(a.league)&day=\(a.day)")
@@ -186,7 +186,7 @@ struct AgateLiveActivity: Widget {
         ActivityConfiguration(for: AgateGameAttributes.self) { context in
             VStack(alignment: .leading, spacing: 2) {
                 Text(context.attributes.title.uppercased()).font(.system(size: 10, weight: .bold))
-                Text(context.state.score).font(.system(size: 15, weight: .bold, design: .serif))
+                Text(context.state.score).font(.system(size: 15, weight: .bold, design: .default))
                 Text(context.isStale ? "Not updating. Open Agate to refresh." : context.state.detail)
                     .font(.system(size: 11)).foregroundStyle(context.isStale ? widgetAccent : .secondary)
             }
@@ -281,13 +281,13 @@ struct WeekWidgetView: View {
         let all = lines
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("This week").font(.system(size: 15, weight: .black, design: .serif))
+                Text("This week").font(.system(size: 15, weight: .black, design: .default))
                 Spacer()
                 Text("Don't Miss").font(.system(size: 9, weight: .bold)).foregroundStyle(widgetAccent)
             }
             Rectangle().frame(height: 1)
             if all.isEmpty {
-                Text("A quiet week.").font(.system(size: 11, design: .serif)).italic().padding(.top, 4)
+                Text("A quiet week.").font(.system(size: 11, design: .default)).padding(.top, 4)
             }
             ForEach(Array(all.prefix(limit).enumerated()), id: \.element.id) { i, l in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -296,7 +296,7 @@ struct WeekWidgetView: View {
                         .foregroundStyle(l.day == "TODAY" || l.day == "ON NOW" ? widgetAccent : .secondary)
                         .frame(width: 44, alignment: .leading)
                     Text(l.event.title)
-                        .font(.system(size: 12, weight: l.event.big ? .bold : .regular, design: .serif))
+                        .font(.system(size: 12, weight: l.event.big ? .bold : .regular, design: .default))
                         .lineLimit(1)
                     Spacer(minLength: 0)
                     if family == .systemLarge {
@@ -326,7 +326,7 @@ struct AgateWeekWidget: Widget {
     }
 }
 
-#if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+#if canImport(ActivityKit) && os(iOS)
 // MARK: - Countdown Live Activity
 
 struct AgateCountdownActivity: Widget {
@@ -335,9 +335,9 @@ struct AgateCountdownActivity: Widget {
             VStack(alignment: .leading, spacing: 2) {
                 Text("STARTS IN").font(.system(size: 10, weight: .bold)).foregroundStyle(widgetAccent)
                 Text(timerInterval: Date()...max(context.attributes.start, Date().addingTimeInterval(1)), countsDown: true)
-                    .font(.system(size: 28, weight: .black, design: .serif))
+                    .font(.system(size: 28, weight: .black, design: .default))
                     .monospacedDigit()
-                Text(context.attributes.title).font(.system(size: 14, weight: .bold, design: .serif)).lineLimit(1)
+                Text(context.attributes.title).font(.system(size: 14, weight: .bold, design: .default)).lineLimit(1)
                 if !context.attributes.detail.isEmpty {
                     Text(context.attributes.detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -374,7 +374,7 @@ struct AgateWidgetBundle: WidgetBundle {
     var body: some Widget {
         AgateWidget()
         AgateWeekWidget()
-        #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+        #if canImport(ActivityKit) && os(iOS)
         AgateLiveActivity()
         AgateCountdownActivity()
         #endif

@@ -24,7 +24,7 @@ struct CalendarView: View {
                         ForEach(teamLeagues) { Text($0.title + " · " + shortGroup($0)).tag($0.id) }
                     }
                     .pickerStyle(.menu)
-                    .tint(Theme.accent)
+                    .coralPill()
                     Spacer()
                     if loading { ProgressView().controlSize(.small) }
                 }
@@ -66,7 +66,7 @@ struct CalendarView: View {
             )
             .refreshable { await load() }
             .task(id: "\(leagueID)|\(weekStart)") { await load() }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
         }
     }
 

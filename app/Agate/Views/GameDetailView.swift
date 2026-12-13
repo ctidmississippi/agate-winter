@@ -12,7 +12,7 @@ struct GameDetailView: View {
     @State private var showFull = false
     @State private var showPlays = false
     @State private var allPlays = false
-    @State private var shareUI: UIImage?
+    @State private var shareUI: PlatformImage?
     @State private var showActivity = false
     @State private var scheduleTeam: TeamLink?
 
@@ -106,10 +106,10 @@ struct GameDetailView: View {
                     StatusLine(text: failed ? "Couldn't load this game. Close and try again." : "No detail available for this game.")
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .hideNavigationBar()
             .overlay(alignment: .topTrailing) {
                 HStack(spacing: 16) {
-                    #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+                    #if canImport(ActivityKit) && os(iOS)
                     if let c = content, let id = ref.eventID, c.status.lowercased().contains("final") == false {
                         Button { startLive(c, id) } label: { Image(systemName: "lock.iphone") }
                             .accessibilityLabel("Follow on lock screen")
@@ -167,7 +167,7 @@ struct GameDetailView: View {
         }
     }
 
-    #if canImport(ActivityKit) && !targetEnvironment(macCatalyst)
+    #if canImport(ActivityKit) && os(iOS)
     private func startLive(_ c: GameDetailContent, _ id: String) {
         LiveGame.start(key: id, title: ref.league.title, league: ref.league.id, day: ESPNClient.ymd(ref.date), score: c.title, detail: c.status)
     }

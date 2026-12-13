@@ -1,6 +1,8 @@
 import Foundation
 import UserNotifications
+#if os(iOS)
 import BackgroundTasks
+#endif
 
 /// Close-game alerts and the nightly summary, sent as local notifications.
 /// With a free Apple ID there is no push, so these fire when the app refreshes: every 45 seconds while it is
@@ -76,6 +78,7 @@ enum Alerts {
 
     /// Only registers when the identifier is listed in the target's Info (see README), so a missing setting
     /// can't crash the app at launch.
+    #if os(iOS)
     static func registerBackground() {
         let ids = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
         guard ids.contains(taskID) else { return }
@@ -102,4 +105,8 @@ enum Alerts {
         req.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
         try? BGTaskScheduler.shared.submit(req)
     }
+    #else
+    static func registerBackground() {}
+    static func scheduleBackground() {}
+    #endif
 }

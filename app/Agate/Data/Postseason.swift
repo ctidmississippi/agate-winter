@@ -44,7 +44,7 @@ enum PostseasonBuilder {
                        search: name(away, league) + " " + name(home, league), game: ref, start: date, art: art)
         default:
             var right = Fmt.dayTime(date)
-            if let net = comp.broadcasts?.first?.names?.first { right += " · \(net)" }
+            if let net = comp.tv { right += " · \(net)" }
             return Row(kind: .line, left: "\(name(away, league)) at \(name(home, league))", right: right,
                        search: name(away, league) + " " + name(home, league), start: date, art: art)
         }
