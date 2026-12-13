@@ -13,6 +13,7 @@ struct ScoresView: View {
     @AppStorage("dataSaver") private var dataSaver = false
     @AppStorage("favorites") private var favoritesRaw = "Ole Miss, Titans, Grizzlies, Predators"
     @AppStorage("disabledLeagues") private var disabledRaw = ""
+    @AppStorage("compactScores") private var compact = false
 
     private var favorites: [String] { parseFavorites(favoritesRaw) }
     private var enabledLeagues: [League] {
@@ -24,6 +25,7 @@ struct ScoresView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             PageScroll {
                 header
                 dayStrip
@@ -34,7 +36,8 @@ struct ScoresView: View {
                 if !byTime && isToday && !closeRows.isEmpty {
                     BlockView(block: Block(id: "close", title: "Close games right now", rows: closeRows), favorites: favorites)
                 }
-                content
+                content(proxy)
+            }
             }
             // Swipe left for the next day, right for the previous day (ignores mostly-vertical drags).
             .simultaneousGesture(
@@ -57,7 +60,7 @@ struct ScoresView: View {
                 // Keep refreshing while today's page is open and a game is live. Only leagues
                 // with a live game are reloaded, which keeps the data use small.
                 while !Task.isCancelled && isToday && store.hasLive {
-                    try? await Task.sleep(nanoseconds: (dataSaver ? 120 : 45) * 1_000_000_000)
+                    try? await Task.sleep(nanoseconds: (dataSaver ? 120 : 30) * 1_000_000_000)
                     if Task.isCancelled { break }
                     let live = store.liveLeagueIDs
                     await store.load(date: date, leagues: enabledLeagues, only: live.isEmpty ? nil : live)
@@ -149,6 +152,19 @@ struct ScoresView: View {
                 .background(Capsule().fill(Theme.coral))
             }
             .buttonStyle(.plain)
+            Button {
+                Haptics.tick()
+                withAnimation(.snappy(duration: 0.25)) { compact.toggle() }
+            } label: {
+                Image(systemName: compact ? "rectangle.grid.1x2" : "list.bullet")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Theme.card))
+                    .overlay(Circle().stroke(Theme.cardLine, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(compact ? "Show game cards" : "Show compact list")
             Spacer()
             if store.isLoading { ProgressView().controlSize(.small) }
             DatePicker("", selection: $date, displayedComponents: .date)
@@ -163,7 +179,94 @@ struct ScoresView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.bottom, 10)
+        .padding(.bottom, 6)
+    }
+
+    /// "Live · updated 12s ago" so you can trust what you're looking at.
+    private var freshness: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { ctx in
+            HStack(spacing: 5) {
+                if store.hasLive && isToday {
+                    Image(systemName: "circle.fill").font(.system(size: 6)).foregroundStyle(Theme.coral)
+                        .symbolEffect(.pulse)
+                    Text("LIVE · AUTO-UPDATING").font(.head(11 * s)).foregroundStyle(Theme.accent)
+                }
+                Spacer()
+                if let u = store.updated {
+                    Text("Updated \(Self.age(u, now: ctx.date))")
+                        .font(.line(11 * s))
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .padding(.bottom, 8)
+    }
+
+    private static func age(_ d: Date, now: Date) -> String {
+        let secs = max(0, Int(now.timeIntervalSince(d)))
+        if secs < 10 { return "just now" }
+        if secs < 60 { return "\(secs / 5 * 5)s ago" }
+        if secs < 3600 { return "\(secs / 60) min ago" }
+        return Fmt.time(d)
+    }
+
+    /// One chip per league with games today, live count first. Tap to jump.
+    private struct Chip: Identifiable {
+        let id: String      // block id to scroll to
+        let label: String
+        let live: Int
+    }
+
+    private var chips: [Chip] {
+        var out: [Chip] = []
+        var seen = Set<String>()
+        for g in store.groups {
+            for b in g.blocks {
+                let key = b.leagueID.isEmpty ? b.id : b.leagueID
+                guard !seen.contains(key) else { continue }
+                seen.insert(key)
+                let live = g.blocks.filter { ($0.leagueID.isEmpty ? $0.id : $0.leagueID) == key }
+                    .reduce(0) { $0 + $1.rows.filter { $0.kind == .live }.count }
+                out.append(Chip(id: b.id, label: b.title.leagueTag, live: live))
+            }
+        }
+        return out
+    }
+
+    private func jumpBar(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(chips) { chip in
+                    Button {
+                        Haptics.tick()
+                        withAnimation(.snappy) { proxy.scrollTo(chip.id, anchor: .top) }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(chip.label.uppercased())
+                            if chip.live > 0 {
+                                Text("\(chip.live)")
+                                    .font(.head(11 * s, black: true))
+                                    .foregroundStyle(Color.white)
+                                    .padding(.horizontal, 5).padding(.vertical, 1)
+                                    .background(Capsule().fill(Theme.coral))
+                            }
+                        }
+                        .font(.head(13 * s))
+                        .foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 11).padding(.vertical, 6)
+                        .background(Capsule().fill(Theme.card))
+                        .overlay(Capsule().stroke(chip.live > 0 ? Theme.coral : Theme.cardLine, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(chip.live > 0 ? "\(chip.label), \(chip.live) live" : chip.label)
+                }
+            }
+            .padding(.vertical, 6)
+        }
+        .padding(.horizontal, -16)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .background(Theme.paper)
     }
 
     /// Live games that are tight late in the game.
@@ -232,16 +335,24 @@ struct ScoresView: View {
         return rows.isEmpty ? nil : Block(id: "slate", title: "Today's slate", rows: rows)
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private func content(_ proxy: ScrollViewProxy) -> some View {
+        freshness
         if sort == "watch" {
             if let ranked = watchList { BlockView(block: ranked, favorites: favorites) }
         } else if byTime {
             if let slate { BlockView(block: slate, favorites: favorites) }
         } else {
-            ForEach(store.groups) { group in
-                SportHeader(title: group.title, sport: group.blocks.first?.sport ?? "")
-                ForEach(group.blocks) { block in
-                    BlockView(block: block, favorites: favorites)
+            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                Section {
+                    ForEach(store.groups) { group in
+                        SportHeader(title: group.title, sport: group.blocks.first?.sport ?? "")
+                        ForEach(group.blocks) { block in
+                            BlockView(block: block, favorites: favorites, collapsible: true)
+                                .id(block.id)
+                        }
+                    }
+                } header: {
+                    if chips.count > 1 { jumpBar(proxy) }
                 }
             }
         }

@@ -54,30 +54,100 @@ struct SportHeader: View {
 
 struct BlockView: View {
     @Environment(\.textScale) private var s
+    @AppStorage("compactScores") private var compact = false
+    @AppStorage("collapsedBlocks") private var collapsedRaw = ""
     let block: Block
     let favorites: [String]
+    /// League blocks on the Scores page can be folded away from their header.
+    var collapsible = false
     @State private var selected: GameRef?
+    @State private var open: Set<String> = []
+
+    private var hasGames: Bool { block.rows.contains { $0.sides.count == 2 } }
+    private var collapsed: Bool { collapsible && collapsedRaw.split(separator: ",").contains { String($0) == block.id } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(block.title)
-                .font(.head(15 * s))
-                .foregroundStyle(block.sport.isEmpty ? Theme.ink : SportAccent.color(block.sport))
-                .padding(.bottom, 3)
+            header
             Rule(height: 1, color: block.sport.isEmpty ? Theme.ink : SportAccent.color(block.sport))
-            ForEach(block.rows) { row in
-                if let game = row.game {
-                    Button { selected = game } label: {
+            if !collapsed {
+                ForEach(block.rows) { row in
+                    if let game = row.game {
+                        RowView(row: row, favorite: isFavorite(row.search, favorites: favorites),
+                                expanded: open.contains(row.id),
+                                onBoxScore: { selected = game })
+                            .contentShape(Rectangle())
+                            .onTapGesture { tap(row, game) }
+                            .accessibilityAddTraits(.isButton)
+                    } else {
                         RowView(row: row, favorite: isFavorite(row.search, favorites: favorites))
                     }
-                    .buttonStyle(.plain)
-                } else {
-                    RowView(row: row, favorite: isFavorite(row.search, favorites: favorites))
                 }
             }
         }
-        .modifier(BlockChrome(card: !block.rows.contains { $0.sides.count == 2 }))
+        .modifier(BlockChrome(card: !hasGames || (compact && !collapsed)))
         .sheet(item: $selected) { GameDetailView(ref: $0) }
+    }
+
+    /// Cards with more to show open in place; the rest go straight to the box score.
+    private func tap(_ row: Row, _ game: GameRef) {
+        let expandable = row.sides.count == 2 && (row.box != nil || row.live?.lastPlay != nil)
+        guard expandable else { selected = game; return }
+        Haptics.tick()
+        withAnimation(.snappy(duration: 0.25)) {
+            if open.contains(row.id) { open.remove(row.id) } else { open.insert(row.id) }
+        }
+    }
+
+    @ViewBuilder private var header: some View {
+        let color = block.sport.isEmpty ? Theme.ink : SportAccent.color(block.sport)
+        if collapsible && hasGames {
+            Button {
+                Haptics.tick()
+                withAnimation(.snappy(duration: 0.25)) { toggleCollapsed() }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(block.title).font(.head(15 * s)).foregroundStyle(color)
+                    Spacer(minLength: 6)
+                    Text(summary).font(.line(12 * s)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11 * s, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .rotationEffect(.degrees(collapsed ? -90 : 0))
+                }
+                .padding(.bottom, 3)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(block.title), \(summary)")
+            .accessibilityHint(collapsed ? "Shows the games" : "Hides the games")
+        } else {
+            Text(block.title)
+                .font(.head(15 * s))
+                .foregroundStyle(color)
+                .padding(.bottom, 3)
+        }
+    }
+
+    /// "3 live · 5 final · 2 upcoming"
+    private var summary: String {
+        var live = 0, done = 0, next = 0
+        for r in block.rows where r.sides.count == 2 {
+            if r.kind == .live { live += 1 }
+            else if r.sides.allSatisfy({ $0.score.isEmpty }) { next += 1 }
+            else { done += 1 }
+        }
+        var parts: [String] = []
+        if live > 0 { parts.append("\(live) live") }
+        if done > 0 { parts.append("\(done) final") }
+        if next > 0 { parts.append("\(next) upcoming") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func toggleCollapsed() {
+        var ids = collapsedRaw.split(separator: ",").map(String.init)
+        if let i = ids.firstIndex(of: block.id) { ids.remove(at: i) } else { ids.append(block.id) }
+        collapsedRaw = ids.joined(separator: ",")
     }
 }
 
@@ -94,8 +164,11 @@ struct RowView: View {
     @Environment(\.textScale) private var s
     @AppStorage("showTeamColors") private var showColors = true
     @AppStorage("showLogos") private var showLogos = true
+    @AppStorage("compactScores") private var compact = false
     let row: Row
     let favorite: Bool
+    var expanded = false
+    var onBoxScore: (() -> Void)? = nil
 
     var body: some View {
         switch row.kind {
@@ -123,7 +196,7 @@ struct RowView: View {
                 .foregroundStyle(Theme.muted)
                 .padding(.vertical, 3)
         case .line, .live:
-            if row.sides.count == 2 { stacked } else { plain }
+            if row.sides.count == 2 { if compact { compactRow } else { stacked } } else { plain }
         }
     }
 
@@ -171,10 +244,7 @@ extension RowView {
                         .foregroundStyle(Theme.coral)
                         .symbolEffect(.pulse)
                 }
-                Text(row.right.uppercased())
-                    .font(.head(13 * s))
-                    .tracking(0.6)
-                    .foregroundStyle(live ? Theme.accent : Theme.muted)
+                StatusLabel(row: row)
                 if row.close {
                     Text("CLOSE")
                         .font(.head(11 * s, black: true))
@@ -195,23 +265,46 @@ extension RowView {
                 let lead = live || side.won || pending
                 HStack(spacing: 10) {
                     if showColors || showLogos { cardArt(i) }
-                    Text(side.name)
-                        .font(.head(21 * s, black: lead))
-                        .foregroundStyle(lead ? Theme.ink : Theme.muted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 6) {
+                        Text(side.name)
+                            .font(.head(21 * s, black: lead))
+                            .foregroundStyle(lead ? Theme.ink : Theme.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        SideMark(live: row.live, index: i)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     if side.won && !live {
                         Image(systemName: "arrowtriangle.left.fill")
                             .font(.system(size: 11))
                             .foregroundStyle(Theme.coral)
                     }
-                    Text(side.score.isEmpty ? "–" : side.score)
-                        .font(.head(32 * s, black: true))
-                        .monospacedDigit()
-                        .foregroundStyle(lead && !side.score.isEmpty ? Theme.ink : Theme.muted)
+                    ScoreText(score: side.score, strong: lead)
                         .frame(minWidth: 44 * s, alignment: .trailing)
                 }
+            }
+            if live, SituationLine.has(row.live), let info = row.live {
+                SituationLine(live: info)
+            }
+            if let note = row.footnote {
+                Text(note)
+                    .font(.line(12 * s))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(expanded ? nil : 1)
+            }
+            if expanded {
+                GameExpansion(row: row, onBoxScore: onBoxScore)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            } else if row.box != nil || row.live?.lastPlay != nil {
+                HStack {
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Theme.muted.opacity(0.7))
+                    Spacer()
+                }
+                .padding(.top, -4)
+                .accessibilityHidden(true)
             }
             if row.rank != nil, !row.why.isEmpty {
                 Text(row.why)
@@ -224,6 +317,84 @@ extension RowView {
         .background(RoundedRectangle(cornerRadius: 20).fill(Theme.card))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.cardLine, lineWidth: 1))
         .padding(.vertical, 5)
+    }
+
+    /// Dense two-line game row: about a dozen games per screen.
+    var compactRow: some View {
+        let live = row.kind == .live
+        let pending = !live && row.sides.allSatisfy { $0.score.isEmpty }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
+                if let rank = row.rank {
+                    Text("\(rank)")
+                        .font(.head(12 * s, black: true))
+                        .foregroundStyle(Color.white)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(rank <= 3 ? Theme.coral : Theme.ink2))
+                }
+                VStack(spacing: 3) {
+                    ForEach(Array(row.sides.enumerated()), id: \.offset) { i, side in
+                        let lead = live || side.won || pending
+                        HStack(spacing: 7) {
+                            if showColors || showLogos { smallArt(i) }
+                            Text(side.name)
+                                .font(.head(15 * s, black: lead))
+                                .foregroundStyle(lead ? Theme.ink : Theme.muted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                            SideMark(live: row.live, index: i)
+                            Spacer(minLength: 4)
+                            if side.won && !live {
+                                Image(systemName: "arrowtriangle.left.fill")
+                                    .font(.system(size: 8))
+                                    .foregroundStyle(Theme.coral)
+                            }
+                            ScoreText(score: side.score, size: 18, strong: lead)
+                        }
+                    }
+                }
+                VStack(alignment: .trailing, spacing: 3) {
+                    HStack(spacing: 4) {
+                        if live {
+                            Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(Theme.coral)
+                        }
+                        StatusLabel(row: row, size: 11)
+                    }
+                    if live, SituationLine.has(row.live), let info = row.live {
+                        SituationLine(live: info, compact: true)
+                    } else if let tv = row.tv {
+                        TVChip(name: tv)
+                    }
+                    if favorite {
+                        Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(Theme.gold)
+                    }
+                }
+                .frame(width: 104, alignment: .trailing)
+            }
+            if expanded {
+                GameExpansion(row: row, onBoxScore: onBoxScore)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.vertical, 7)
+        .overlay(alignment: .bottom) { Rule(height: 0.5, color: Theme.cardLine) }
+    }
+
+    @ViewBuilder func smallArt(_ i: Int) -> some View {
+        if i < row.art.count {
+            let a = row.art[i]
+            if showLogos, let u = a.logo.flatMap({ URL(string: $0) }) {
+                AsyncImage(url: u) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
+                    .frame(width: 18 * s, height: 18 * s)
+            } else {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(Color(espnHex: a.color) ?? Theme.rule)
+                    .frame(width: 4, height: 15 * s)
+                    .frame(width: 18 * s)
+            }
+        } else {
+            Color.clear.frame(width: 18 * s, height: 18 * s)
+        }
     }
 
     @ViewBuilder func cardArt(_ i: Int) -> some View {

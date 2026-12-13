@@ -68,6 +68,71 @@ struct Competition: Decodable {
     let round: Round?
     let series: PlayoffSeries?
     let headlines: [CompHeadline]?
+    /// Live game state (down and distance, possession, bases, outs). Lenient: never breaks decoding.
+    let situation: Lenient<Situation>?
+    /// Game leaders (football puts them here, per competition).
+    let leaders: Lenient<[LeaderCategory]>?
+}
+
+/// Decodes T when it can and gives nil otherwise, so one odd field never sinks a scoreboard.
+struct Lenient<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+struct Situation: Decodable {
+    var downDistanceText: String?
+    var shortDownDistanceText: String?
+    var possession: String?
+    var isRedZone: Bool?
+    var balls: Int?
+    var strikes: Int?
+    var outs: Int?
+    var onFirst: Bool?
+    var onSecond: Bool?
+    var onThird: Bool?
+    var lastPlay: String?
+
+    private enum Keys: String, CodingKey {
+        case downDistanceText, shortDownDistanceText, possession, isRedZone
+        case balls, strikes, outs, onFirst, onSecond, onThird, lastPlay
+    }
+    private struct PlayText: Decodable { let text: String? }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        downDistanceText = try? c.decode(String.self, forKey: .downDistanceText)
+        shortDownDistanceText = try? c.decode(String.self, forKey: .shortDownDistanceText)
+        if let p = try? c.decode(String.self, forKey: .possession) {
+            possession = p
+        } else if let p = try? c.decode(Int.self, forKey: .possession) {
+            possession = String(p)
+        }
+        isRedZone = try? c.decode(Bool.self, forKey: .isRedZone)
+        balls = try? c.decode(Int.self, forKey: .balls)
+        strikes = try? c.decode(Int.self, forKey: .strikes)
+        outs = try? c.decode(Int.self, forKey: .outs)
+        onFirst = try? c.decode(Bool.self, forKey: .onFirst)
+        onSecond = try? c.decode(Bool.self, forKey: .onSecond)
+        onThird = try? c.decode(Bool.self, forKey: .onThird)
+        lastPlay = (try? c.decode(PlayText.self, forKey: .lastPlay))?.text
+    }
+}
+
+struct LeaderCategory: Decodable {
+    let name: String?
+    let abbreviation: String?
+    let leaders: [LeaderEntry]?
+}
+
+struct LeaderEntry: Decodable {
+    let displayValue: String?
+    let athlete: LeaderAthlete?
+}
+
+struct LeaderAthlete: Decodable {
+    let shortName: String?
+    let displayName: String?
 }
 
 /// ESPN's short game recap, delivered inside the scoreboard response (no extra request).
@@ -100,6 +165,8 @@ struct Competitor: Decodable {
     let curatedRank: CuratedRank?
     let linescores: [Linescore]?
     let records: [CompRecord]?
+    /// Per-team leaders (basketball puts them here).
+    let leaders: Lenient<[LeaderCategory]>?
     /// Tennis doubles pairs.
     let roster: Roster?
 }
